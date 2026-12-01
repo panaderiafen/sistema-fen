@@ -7,8 +7,8 @@
 //  Lecturas: las recetas y los costos salen de la memoria compartida (Hoy, Producción, Finanzas); las versiones, al pedirlas.
 //  H = ayudas de app.js: { esc, info, icono, registrar, mensajeError, hace, dialogo }
 // ═══════════════════════════════════════════════
-import * as P from './produccion.js?v=0.139.1';
-import * as RV from './recetas-ver-modelo.js?v=0.139.1';
+import * as P from './produccion.js?v=0.140.0';
+import * as RV from './recetas-ver-modelo.js?v=0.140.0';
 
 const S = { area: 'todas', tipo: 'todas', q: '', archivadas: false, recetas: null, costos: null, costosErr: '', err: '', vers: {}, comparar: {} };
 const $ = id => document.getElementById(id);
@@ -23,7 +23,7 @@ const TXT_RECETAS = 'Las recetas aprobadas de la base de Cocina (la maestra), so
 export async function pintar(el, H, { sub = '' } = {}) {
   el.innerHTML = '<section class="tarjeta"><div class="vacio" style="border:0" role="status">Abriendo las recetas…</div></section>';
   try {
-    const [recetas, costos] = await Promise.all([P.recetasCatalogo(), import('./finanzas.js?v=0.139.1').then(F => F.costosRecetas()).catch(e => { S.costosErr = (e && e.message) || ''; return null; })]);
+    const [recetas, costos] = await Promise.all([P.recetasCatalogo(), import('./finanzas.js?v=0.140.0').then(F => F.costosRecetas()).catch(e => { S.costosErr = (e && e.message) || ''; return null; })]);
     S.recetas = recetas; S.costos = costos; S.err = '';
   } catch (e) { S.err = (e && e.message) || H.mensajeError(e); }
   if (!/^#produccion\/recetas/.test(location.hash)) return;
@@ -128,6 +128,7 @@ function pintarDetalle(el, id, H) {
       <div class="tarjeta cifra"><span class="rotulo">Costo neto ${H.info('Si cambia el costo, ¿dónde se ve?', TXT_COSTO)}</span><span class="valor" id="rv-costo">${c ? H.esc(RV.lecturaTxt(c)) : '—'}</span>
         <span class="nota">${c ? `${c.variacion && c.variacion.dir !== 'igual' ? `<span class="fin-var ${c.variacion.dir === 'sube' ? 'fin-sube' : 'fin-baja'}">${ic(IC[c.variacion.dir], 13)}${H.esc(RV.signoPct(c.variacion.pct))}</span> contra ${H.esc(c.lectura.por === 'kg' ? RV.pesos(c.anterior.valor * 1000) : RV.pesosD(c.anterior.valor))}${c.anterior.desde ? ` (desde el ${H.esc(fecha(c.anterior.desde))})` : ''}` : 'sin cambios desde que se calculó'} · cálculo del ${H.esc(fecha(c.fecha))}${c.incompleto ? ' · incompleto' : ''}` : S.costos ? 'sin costo calculado todavía' : 'sin la base de Gastos y Finanzas'}</span></div>
     </div>
+    ${r.area === 'CAF' && RV.esSub(r) ? '<div class="rv-syrup-caja" id="rv-syrup-caja"><span class="ayuda" role="status">Revisando si se ofrece en la caja…</span></div>' : ''}
     <p><a class="btn-sec btn-chico btn-enlace" id="rv-ir-finanzas" href="#finanzas/costos/productos/r/${encodeURIComponent(id)}">${ic(IC.fuera, 16)} Ver en Finanzas → Costos → Productos</a></p>
     <h3 class="rv-h3">Ingredientes</h3>${tablaIngredientes(r, H)}
     ${(r.insumos || []).length ? `<h3 class="rv-h3">Insumos</h3><ul class="rv-lista" id="rv-insumos">${r.insumos.map(i => `<li>${H.esc(i.nombre || i.id)} · ${H.esc(RV.numTxt(i.cantidad ?? i.unidades, 2))} un</li>`).join('')}</ul>` : ''}
@@ -137,6 +138,27 @@ function pintarDetalle(el, id, H) {
     <div id="rv-versiones">${bloqueVersiones(r, H)}</div>
   </section>`;
   conectarVersiones(el, r, H);
+  if ($('rv-syrup-caja')) pintarSyrupCaja(r, H);
+}
+// v0.140.0 · Sub receta de Cafetería: "Se ofrece como extra en la caja" (los botones de syrup de la caja v3.8.0).
+// Lee y escribe config/tiposLeche de fen-ventas (1 lectura al abrir la receta).
+async function pintarSyrupCaja(r, H) {
+  const caja = $('rv-syrup-caja'); if (!caja) return;
+  let CC, CM, d;
+  try { [CC, CM] = await Promise.all([import('./cafe-caja.js?v=0.140.0'), import('./cafe-caja-modelo.js?v=0.140.0')]); d = await CC.leer(); }
+  catch (e) { caja.innerHTML = `<p class="error" role="alert">No se pudo leer la configuración de la caja (${H.esc((e && e.message) || H.mensajeError(e))}).</p>`; return; }
+  if (!$('rv-syrup-caja')) return;
+  const on = CM.ofrecido(d.syrups, r.id), precio = Number(d.precioSyrup) || 0;
+  caja.innerHTML = `<label><input type="checkbox" id="rv-syrup-check" ${on ? 'checked' : ''}> Se ofrece como extra en la caja</label>
+    <span class="ayuda">${on ? `Aparece como botón de syrup al vender un café${precio ? ` y suma $${precio.toLocaleString('es-CL')}` : ''}.` : 'No aparece en la caja.'} El precio se cambia en <a href="#ajustes/cafes">Configuración → Cafés en la caja</a>.</span>
+    ${H.info('Syrup en la caja', 'Marcada, esta sub receta aparece como botón "Syrup extra" bajo cada café del pedido en la caja (v3.8.0), con el precio de Configuración → Cafés en la caja.\nLa caja toma el cambio al abrirse o al recargarse.')}
+    <span class="ayuda" id="rv-syrup-estado" role="status"></span>`;
+  const ch = $('rv-syrup-check');
+  ch.addEventListener('change', async () => {
+    ch.disabled = true; const st = $('rv-syrup-estado'); if (st) st.textContent = 'Guardando…';
+    try { await CC.ofrecerSyrup(r.id, r.nombre || r.id, ch.checked); H.registrar('Cambió la configuración', `Syrup en la caja: "${r.nombre || r.id}" ${ch.checked ? 'se ofrece' : 'ya no se ofrece'}`); pintarSyrupCaja(r, H); }
+    catch (e) { if (st) st.textContent = (e && e.message) || H.mensajeError(e); ch.checked = !ch.checked; ch.disabled = false; }
+  });
 }
 function conectarVersiones(el, r, H) {
   const caja = $('rv-versiones'); if (!caja) return;

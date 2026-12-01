@@ -9,9 +9,9 @@
 //  la caja mientras tanto, no se pierde su cambio.
 //  La caja lee estos ajustes al abrirse: llegan a cada tablet al recargar la caja.
 // ═══════════════════════════════════════════════
-import { auth, db, collection, doc, getDoc, getDocs, runTransaction } from './firebase.js?v=0.139.1';
-import { diaLocal, productos } from './caja.js?v=0.139.1';
-import * as AR from './areas.js?v=0.139.1';
+import { auth, db, collection, doc, getDoc, getDocs, runTransaction } from './firebase.js?v=0.140.0';
+import { diaLocal, productos } from './caja.js?v=0.140.0';
+import * as AR from './areas.js?v=0.140.0';
 
 const F = window.FEN_SIS;
 const correo = () => (auth.currentUser && auth.currentUser.email) || '';
@@ -31,6 +31,17 @@ export async function leerAjustes() {
   // v0.75.1: las áreas de la caja son las de areas.js (las que producen + Reventa); la caja ya no tiene su lista
   const areas = AR.CAJA.map(id => ({ id, nombre: AR.NOMBRE[id] || id }));
   return { c, areas, productos: prods };
+}
+
+// v0.140.0 · Un solo documento de config (1 lectura)
+export async function leerUno(id) { const sn = await getDoc(doc(db, 'config', id)); return sn.exists() ? sn.data() : {}; }
+// v0.140.0 · Cafés en la caja: cambia config/tiposLeche conservando la lista (la caja la necesita siempre)
+export function cambiarCafe(fn) { return cambiar('tiposLeche', d => fn({ ...d, lista: listaDe('tiposLeche', d) })); }
+// v0.140.0 · Recargo de una leche (pesos con IVA, como los precios de la caja). 0 = sin recargo.
+export function recargoLeche(texto, monto) {
+  const n = Math.round(Number(String(monto ?? '').replace(/[^\d,.-]/g, '').replace(',', '.')) || 0);
+  if (n < 0) throw new Error('El recargo no puede ser negativo');
+  return cambiarCafe(d => { const e = { ...(d.extras || {}) }; if (n > 0) e[texto] = n; else delete e[texto]; return { ...d, extras: e }; });
 }
 
 // Aplica un cambio sobre el documento tal como está guardado ahora.
@@ -67,13 +78,16 @@ export function renombrar(id, viejo, nuevo) {
     const i = l.indexOf(viejo);
     if (i < 0) throw new Error(`"${viejo}" ya no está en la lista (¿lo cambió alguien recién?)`);
     if (l.some((x, j) => j !== i && x.toLowerCase() === t.toLowerCase())) throw new Error(`"${t}" ya está en la lista`);
-    l[i] = t; return { ...d, lista: l };
+    l[i] = t;
+    if (id === 'tiposLeche' && d.extras && d.extras[viejo] != null) { const e = { ...d.extras }; e[t] = e[viejo]; delete e[viejo]; return { ...d, lista: l, extras: e }; }   // v0.140.0
+    return { ...d, lista: l };
   });
 }
 export function quitar(id, texto) {
   return cambiar(id, d => {
     const l = listaDe(id, d).filter(x => x !== texto);
     if (!l.length) throw new Error('La lista no puede quedar vacía: la caja volvería a poner los valores de fábrica');
+    if (id === 'tiposLeche' && d.extras && d.extras[texto] != null) { const e = { ...d.extras }; delete e[texto]; return { ...d, lista: l, extras: e }; }   // v0.140.0
     return { ...d, lista: l };
   });
 }

@@ -13,15 +13,15 @@
 //   1 vínculo en fin_productos por canal nuevo (+1 su historial) + 1 de la lista para logística (config/catalogoDisponible).
 //   Cambiar = 1 en fen-gastos + 1 por canal que cambia. Armar el catálogo = lotes en fen-gastos + 1 por documento de la caja + lotes en fen-b2b.
 // ═══════════════════════════════════════════════
-import { auth } from './firebase.js?v=0.139.1';
-import * as GB from './gastos-base.js?v=0.139.1';
-import * as FBG from './fs-gastos.js?v=0.139.1';
-import * as Cuota from './fs-cuota.js?v=0.139.1';
-import * as P from './produccion.js?v=0.139.1';
-import * as Caja from './caja.js?v=0.139.1';
-import * as B from './b2b.js?v=0.139.1';
-import * as F from './finanzas.js?v=0.139.1';
-import * as CPM from './catalogo-productos-modelo.js?v=0.139.1';
+import { auth } from './firebase.js?v=0.140.0';
+import * as GB from './gastos-base.js?v=0.140.0';
+import * as FBG from './fs-gastos.js?v=0.140.0';
+import * as Cuota from './fs-cuota.js?v=0.140.0';
+import * as P from './produccion.js?v=0.140.0';
+import * as Caja from './caja.js?v=0.140.0';
+import * as B from './b2b.js?v=0.140.0';
+import * as F from './finanzas.js?v=0.140.0';
+import * as CPM from './catalogo-productos-modelo.js?v=0.140.0';
 
 const LOTE = 400;
 const yo = () => (auth.currentUser && auth.currentUser.email) || '';
@@ -154,6 +154,8 @@ export async function guardar(D, datos, id = null, { origen = 'manual', nota = '
   try { vinculos = await vincularFin(D, p); } catch (e) { console.warn('Catálogo: vínculo de Finanzas', e); }
   const cambiaLista = !prev || CPM.habilitado(prev, 'b2b') !== CPM.habilitado(p, 'b2b') || prev.estado !== p.estado || prev.nombre !== p.nombre;
   if (cambiaLista) await publicarDisponible(D);
+  // v0.140.0 · Un café en la caja (nuevo, unido con su receta o cambiado): se rearma la lista de cafés con leche (config/tiposLeche)
+  if (/^caf/i.test(String(p.area || '')) && CPM.habilitado(p, 'caja')) import('./cafe-caja.js?v=0.140.0').then(m => m.actualizarConLeche({ recetas: D.recetas })).catch(e => console.warn('Cafés con leche:', e));
   if (errores.length) { const e = new Error(`El producto quedó guardado en el Catálogo (${p.id}), pero no se pudo escribir en ${errores.join(' · ')}. Toca Guardar otra vez para reintentar.`); e.producto = p; throw e; }
   return { producto: p, canales, vinculos };
 }
