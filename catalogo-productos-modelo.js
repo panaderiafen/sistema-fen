@@ -31,7 +31,7 @@
 //   3. fin_productos (lo asociado a mano en Finanzas: meses antiguos y productos sin unir);
 //   4. lo de antes (ID de receta del catálogo de la caja o de B2B, nombre parecido) solo como sugerencia.
 // ═══════════════════════════════════════════════
-import * as AR from './areas.js?v=0.140.0';
+import * as AR from './areas.js?v=0.140.1';
 // v0.75.1 (Etapa 2b): la caja v2.3.0 ya no crea ni cambia productos; sus pestañas son areas.js CAJA (PAN, BOL, PAS, CAF, REVENTA).
 
 export const TIPOS = { receta: 'Receta', reventa: 'Reventa', cargo: 'Cargo', armado: 'Armado' };
@@ -283,12 +283,20 @@ export function catalogoDisponible(maestro) {
 }
 
 // ── Pantalla Productos: filtros ──
-export function filtrar(lista, { estado = 'activo', canal = 'todos', tipo = 'todos', q = '', falta = false } = {}) {
+// v0.140.1 · Filtro por área: las áreas que tienen productos activos, en el orden de areas.js, con cuántos hay. 'sin' = sin área.
+export function areasDe(lista) {
+  const n = {};
+  (lista || []).filter(p => p && p.estado !== 'archivado').forEach(p => { const a = areaCodigo(p.area) || 'sin'; n[a] = (n[a] || 0) + 1; });
+  const orden = [...AR.MARGEN, ...AR.CANAL, 'sin'];
+  return Object.keys(n).sort((a, b) => (orden.indexOf(a) + 1 || 99) - (orden.indexOf(b) + 1 || 99)).map(a => ({ area: a, nombre: a === 'sin' ? 'Sin área' : nombreArea(a), n: n[a] }));
+}
+export function filtrar(lista, { estado = 'activo', canal = 'todos', tipo = 'todos', area = 'todas', q = '', falta = false } = {}) {
   const t = norm(q);
   return (lista || []).filter(p => estado === 'todo' || (estado === 'archivado' ? p.estado === 'archivado' : p.estado !== 'archivado'))
     .filter(p => !falta || (p.estado !== 'archivado' && recetaPendiente(p)))   // v0.80.1: "Falta receta"
 
     .filter(p => tipo === 'todos' || p.tipo === tipo)
+    .filter(p => area === 'todas' || (areaCodigo(p.area) || 'sin') === area)   // v0.140.1
     .filter(p => canal === 'todos' || (canal === 'sin' ? sinCanal(p) : habilitado(p, canal)))
     .filter(p => !t || norm(`${p.nombre} ${p.id} ${p.recetaId || ''} ${p.reventaId || ''}`).includes(t))
     .sort((a, b) => s(a.nombre).localeCompare(s(b.nombre), 'es'));
