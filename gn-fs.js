@@ -10,15 +10,16 @@
 //  gn_config/sugerencias (lo que sugiere el Gastos anterior, armado UNA vez leyendo sus gastos; después se lee un solo documento).
 //  Cada cambio en un documento o movimiento queda en su "historial" (qué, quién, cuándo). Deshacer no borra: el pago queda "deshecho".
 // ═══════════════════════════════════════════════
-import * as FB from './fs-gastos.js?v=0.140.1';
-import { dbBase, correo } from './gastos-fs.js?v=0.140.1';
-import { ahoraChile } from './gastos-g2.js?v=0.140.1';
-import * as GN from './gn-modelo.js?v=0.140.1';
-import * as GB from './gn-bandeja.js?v=0.140.1';
-import * as GP from './gn-pdf.js?v=0.140.1';
-import * as GI from './gn-items.js?v=0.140.1';
-import * as TR from './trabajadores.js?v=0.140.1';
-import * as GT from './tributario.js?v=0.140.1';   // v0.108.0
+import * as FB from './fs-gastos.js?v=0.141.0';
+import { dbBase, correo } from './gastos-fs.js?v=0.141.0';
+import { ahoraChile } from './gastos-g2.js?v=0.141.0';
+import * as GN from './gn-modelo.js?v=0.141.0';
+import * as GB from './gn-bandeja.js?v=0.141.0';
+import * as GP from './gn-pdf.js?v=0.141.0';
+import * as GI from './gn-items.js?v=0.141.0';
+import * as TR from './trabajadores.js?v=0.141.0';
+import * as GT from './tributario.js?v=0.141.0';   // v0.108.0
+import * as JR from './jornada-modelo.js?v=0.141.0';   // v0.141.0
 
 const quien = () => correo() || 'Sistema Fën';
 const todos = async col => { const d = await dbBase(); return (await FB.getDocs(FB.collection(d, col))).docs.map(x => ({ id: x.id, ...x.data() })); };
@@ -708,6 +709,17 @@ export async function guardarTrabajador(clave, datos, { razon = '', rut = '' } =
     tx.set(ref, limpio({ ...(a ? {} : { razon, rut }), trabajador: x, historial: conHist(a, h) }), { merge: true });
   });
 }
+// v0.141.0 · La jornada del trabajador (horas, horario, persona en Asistencia y saldo inicial de vacaciones)
+export async function guardarJornada(clave, datos, { razon = '', rut = '' } = {}) {
+  return enTransaccion(async (tx, d) => {
+    const ref = FB.doc(d, GN.COL.provs, clave), sn = await tx.get(ref), a = sn.exists() ? sn.data() : null;
+    const j = JR.validarJornada(datos, a && a.trabajador);
+    const x = { ...j, enviadoEn: new Date().toISOString() };
+    const h = marca(a && a.jornada ? 'jornada cambiada' : 'jornada anotada', { horas: j.horasSemana, saldo: j.saldoInicial, desde: j.saldoDesde });
+    tx.set(ref, limpio({ ...(a ? {} : { razon, rut }), jornada: x, historial: conHist(a, h) }), { merge: true });
+    return x;
+  });
+}
 // v0.124.3 · El término del contrato (null = vuelve a "trabajando"; queda en el historial)
 export async function guardarTermino(clave, datos, { razon = '', rut = '' } = {}) {
   return enTransaccion(async (tx, d) => {
@@ -727,7 +739,9 @@ export async function agregarDocTrab(clave, x, { razon = '', rut = '' } = {}) {
     const ref = FB.doc(d, GN.COL.provs, clave), sn = await tx.get(ref), a = sn.exists() ? sn.data() : null, l = Array.isArray(a && a.documentosTrab) ? a.documentosTrab : [];
     if (l.length >= TR.MAX_DOCS) throw error(`Esta ficha ya tiene ${TR.MAX_DOCS} documentos.`, 'datos');
     const h = marca('subió un documento: ' + TR.TIPOS_DOC[x.tipo].toLowerCase());
-    const nuevo = { id: 'dt' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tipo: x.tipo, fecha: String(x.fecha || ''), nota: String(x.nota || '').slice(0, 200), url: String(x.url).slice(0, 500), nombre: String(x.nombre || '').slice(0, 120), por: h.por, en: h.en, estado: 'vigente' };
+    // v0.141.0 · Un comprobante que viene de Asistencia (asisId) entra una sola vez
+    if (x.asisId && l.some(y => y.asisId === String(x.asisId))) return l.find(y => y.asisId === String(x.asisId));
+    const nuevo = { id: 'dt' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tipo: x.tipo, fecha: String(x.fecha || ''), nota: String(x.nota || '').slice(0, 200), url: String(x.url).slice(0, 500), nombre: String(x.nombre || '').slice(0, 120), por: h.por, en: h.en, estado: 'vigente', ...(x.asisId ? { asisId: String(x.asisId).slice(0, 60) } : {}) };
     tx.set(ref, limpio({ ...(a ? {} : { razon, rut }), documentosTrab: l.concat([nuevo]), historial: conHist(a, h) }), { merge: true });
     return nuevo;
   });

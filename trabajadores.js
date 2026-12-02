@@ -24,7 +24,7 @@ export const CONTRATOS = { plazo_fijo: 'Plazo fijo', indefinido: 'Indefinido' };
 // v0.124.3 · Término del contrato y documentos del trabajador (boceto aprobado por Emmanuel el 3 nov)
 export const CAUSAS = { renuncia: 'Renuncia voluntaria', vencimiento: 'Vencimiento del plazo', mutuo: 'Mutuo acuerdo', necesidades: 'Necesidades de la empresa', despido: 'Despido por causa justificada', otra: 'Otra' };
 export const FIRMAS = { notaria: 'Notaría', inspeccion: 'Inspección del Trabajo', dt: 'Finiquito electrónico (DT)', pendiente: 'Todavía no se firma' };
-export const TIPOS_DOC = { contrato: 'Contrato de trabajo', renovacion: 'Anexo · renovación del plazo', jornada: 'Anexo · cambio de jornada u horas', anexo: 'Anexo · otro cambio', renuncia: 'Renuncia voluntaria', carta: 'Carta de término', finiquito: 'Finiquito', pago_finiquito: 'Comprobante de pago del finiquito', otro: 'Otro' };
+export const TIPOS_DOC = { contrato: 'Contrato de trabajo', renovacion: 'Anexo · renovación del plazo', jornada: 'Anexo · cambio de jornada u horas', anexo: 'Anexo · otro cambio', renuncia: 'Renuncia voluntaria', carta: 'Carta de término', finiquito: 'Finiquito', pago_finiquito: 'Comprobante de pago del finiquito', vacaciones: 'Comprobante de vacaciones', otro: 'Otro' };   // v0.141.0: vacaciones (viene de Asistencia)
 export const MAX_DOCS = 60;
 // v0.124.3 · Cómo se renovó un plazo fijo (pedido por Emmanuel el 3 nov): las dos formas cuentan como renovación
 export const COMO_RENOVO = { anexo: 'Con un anexo que alarga el plazo', contrato: 'Con un contrato nuevo por otro período' };
@@ -131,7 +131,7 @@ export function equipo(D) {
   ((D && D.docs) || []).filter(d => d && d.origen === 'liquidacion' && d.estado !== 'no_va' && s(d.rutN)).forEach(d => { const k = 'r_' + d.rutN; if (!por[k]) por[k] = { clave: k, rutN: s(d.rutN), nombre: s(d.razon) }; });
   Object.entries((D && D.provs) || {}).forEach(([k, p]) => { if (p && p.trabajador && !por[k]) por[k] = { clave: k, rutN: rutDe(k), nombre: s(p.razon) || k }; });
   return Object.values(por).map(x => { const p = ((D && D.provs) || {})[x.clave] || {};
-    return { ...x, ficha: p.trabajador || null, termino: p.termino || null, documentos: Array.isArray(p.documentosTrab) ? p.documentosTrab : [], liqs: liquidacionesDe(D && D.docs, x.rutN) }; })
+    return { ...x, ficha: p.trabajador || null, termino: p.termino || null, jornada: p.jornada || null, documentos: Array.isArray(p.documentosTrab) ? p.documentosTrab : [], liqs: liquidacionesDe(D && D.docs, x.rutN) }; })
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
 // Las áreas de un trabajador (las de su ficha, o su reparto) → partes del monto, sin perder pesos

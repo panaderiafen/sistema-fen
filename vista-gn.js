@@ -7,22 +7,24 @@
 //  La cartola de BancoEstado sigue pasando sus abonos a Ventas B2B → Conciliación, igual que antes.
 //  H = ayudas de app.js: { esc, info, icono, registrar, mensajeError, pesos, diaTexto, cargarXLSX, B2b, Cartola }
 // ═══════════════════════════════════════════════
-import * as GN from './gn-modelo.js?v=0.140.1';
-import * as GB from './gn-bandeja.js?v=0.140.1';
-import * as CP from './cartolas-periodo.js?v=0.140.1';   // v0.127.2: cartolas por período
-import * as AR from './areas.js?v=0.140.1';
-import * as Sii from './sii.js?v=0.140.1';
-import * as MP from './mercadopago.js?v=0.140.1';
-import * as GI from './gn-items.js?v=0.140.1';   // v0.102.0: catálogo de ítems
-import * as GF from './gn-finanzas.js?v=0.140.1';
-import * as PC from './plan-cuentas.js?v=0.140.1';
-import * as FR from './finanzas-resultados.js?v=0.140.1';
-import * as TR from './trabajadores.js?v=0.140.1';   // v0.104.0: ficha del trabajador y provisión
-import * as GT from './tributario.js?v=0.140.1';   // v0.108.0: gestión y tributario
+import * as GN from './gn-modelo.js?v=0.141.0';
+import * as GB from './gn-bandeja.js?v=0.141.0';
+import * as CP from './cartolas-periodo.js?v=0.141.0';   // v0.127.2: cartolas por período
+import * as AR from './areas.js?v=0.141.0';
+import * as Sii from './sii.js?v=0.141.0';
+import * as MP from './mercadopago.js?v=0.141.0';
+import * as GI from './gn-items.js?v=0.141.0';   // v0.102.0: catálogo de ítems
+import * as GF from './gn-finanzas.js?v=0.141.0';
+import * as PC from './plan-cuentas.js?v=0.141.0';
+import * as FR from './finanzas-resultados.js?v=0.141.0';
+import * as TR from './trabajadores.js?v=0.141.0';   // v0.104.0: ficha del trabajador y provisión
+import * as JR from './jornada-modelo.js?v=0.141.0';   // v0.141.0: jornada y vacaciones (con Asistencia)
+import * as ASIS from './asistencia-api.js?v=0.141.0';   // v0.141.0
+import * as GT from './tributario.js?v=0.141.0';   // v0.108.0: gestión y tributario
 
 const st = { medio: '', qMov: '', vista: (() => { try { return localStorage.getItem('fen_gn_vista') || 'recientes'; } catch (e) { return 'recientes'; } })(), D: null, B: null, err: '', msg: '', subiendo: false, cuenta: '', cargando: false, ocupado: false, sel: { d: [], m: [], primero: '' }, carga: '', verConciliado: false, mesD: '', mesM: '', qListos: '', abrirListos: false };   // v0.125.1: qListos = buscador de Listos   // v0.124.4: mesD / mesM = filtro por mes de cada lado ('' = todos)   // v0.105.0: carga = conciliar una cartola
 const $ = id => document.getElementById(id);
-const fsGN = () => import('./gn-fs.js?v=0.140.1');
+const fsGN = () => import('./gn-fs.js?v=0.141.0');
 const INICIO = () => (window.FEN_SIS && window.FEN_SIS.INICIO) || '2026-10-01';
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const fechaLarga = f => `${Number(f.slice(8, 10))} de ${MESES[Number(f.slice(5, 7)) - 1]} de ${f.slice(0, 4)}`;
@@ -85,6 +87,7 @@ export async function pintar(el, sub, H) {
   el.innerHTML = cab(H, tab) + (tab === 'cargas' ? cargasHtml(H) : tab === 'repartos' ? repartosHtml(H) : tab === 'compromisos' ? compromisosHtml(H) : tab === 'porpagar' ? porPagarHtml(H) : tab === 'catalogo' ? itemsHtml(H) : tab === 'proveedores' ? (clave ? fichaHtml(H, clave) : proveedoresHtml(H)) : tab === 'equipo' ? (clave ? fichaHtml(H, clave, { equipo: true }) : equipoHtml(H)) : bandejaHtml(H));
   conectar(el, H);
   if (tab === 'bandeja') marcarEsperas(el, H).catch(() => {});
+  if (tab === 'equipo' && clave) cargarAsistencia(el, H, clave).catch(() => {});   // v0.141.0
 }
 const enGastos = () => (location.hash || '').replace('#', '').split('/')[0] === 'gastos';
 const subActual = () => ((location.hash || '').split('/')[1] || '');
@@ -503,7 +506,7 @@ async function procesar(f, H) {
   if (e === 'pdf') return subirBoleta(f, H);
   if (e === 'csv') {
     const txt = await f.text();
-    const Pv = await import('./previred.js?v=0.140.1');
+    const Pv = await import('./previred.js?v=0.141.0');
     if (Pv.esCsvNomina(Pv.textoDeArchivo(await f.arrayBuffer()))) return subirPrevired(f, H, Pv.leerCsv(Pv.textoDeArchivo(await f.arrayBuffer())));
     const tipo = MP.tipoReporte(txt);
     if (tipo === 'liberaciones') return subirMP(f, txt, H);
@@ -517,13 +520,13 @@ async function procesar(f, H) {
   if (wb) {
     const tefs = H.B2b.leerTransferencias(wb, XLSX);
     if (tefs) { const r = await H.B2b.guardarTransferencias(tefs); H.registrar('Cargó transferencias recibidas', `${r.leidas} leídas · ${r.nuevas} nuevas`); return `<b>Transferencias recibidas</b>: ${r.leidas} en el archivo · ${r.nuevas} nuevas. Sirven a Ventas a empresas → Conciliación (quién pagó cada abono).`; }
-    { const GP = await import('./gn-pdf.js?v=0.140.1'), hC = wb.SheetNames.find(n => /^cr[eé]dito$/i.test(n)), hQ = wb.SheetNames.find(n => /^cuotas$/i.test(n));   // v0.124.5
+    { const GP = await import('./gn-pdf.js?v=0.141.0'), hC = wb.SheetNames.find(n => /^cr[eé]dito$/i.test(n)), hQ = wb.SheetNames.find(n => /^cuotas$/i.test(n));   // v0.124.5
       if (hC && hQ) { const fC = XLSX.utils.sheet_to_json(wb.Sheets[hC], { header: 1, defval: '', raw: true });
         if (GP.esTablaFen(wb.SheetNames, (fC[0] || [])[0])) { const r = GP.leerTablaFen(fC, XLSX.utils.sheet_to_json(wb.Sheets[hQ], { header: 1, defval: '', raw: true }));
           if (r.bloquea) throw new Error('la tabla no se guardó. ' + r.errores.slice(0, 4).join(' ') + (r.errores.length > 4 ? ` (y ${r.errores.length - 4} más)` : ''));
           const k = await (await fsGN()).cargarTablaCredito(r, { nombre: f.name, tamano: f.size }); H.registrar('Gastos: cargó una tabla de amortización', r.nombre);
           return `<b>${H.esc(r.nombre)}</b>: ${k.que === 'ya' ? 'se unió al crédito que ya estaba' : 'crédito nuevo'} · ${r.reales} ${r.reales === 1 ? 'cuota' : 'cuotas'} con capital, interés y comisiones del banco${k.cambiados ? ` · ${k.cambiados} ${k.cambiados === 1 ? 'cuota ya en Gastos se actualizó' : 'cuotas ya en Gastos se actualizaron'}` : ''}.${k.revisar ? ` <b>${k.revisar} ${k.revisar === 1 ? 'cuota pagada tiene' : 'cuotas pagadas tienen'} otro total en la tabla: revísela${k.revisar === 1 ? '' : 's'} (no se cambió).</b>` : ''}`; } } }
-    if (wb.SheetNames.includes('Datos')) { const GP = await import('./gn-pdf.js?v=0.140.1'), filas = XLSX.utils.sheet_to_json(wb.Sheets.Datos, { header: 1, defval: '', raw: false });
+    if (wb.SheetNames.includes('Datos')) { const GP = await import('./gn-pdf.js?v=0.141.0'), filas = XLSX.utils.sheet_to_json(wb.Sheets.Datos, { header: 1, defval: '', raw: false });
       if (GP.esDetalleCredito(filas)) { const enc = wb.SheetNames.includes('Encabezados') ? XLSX.utils.sheet_to_csv(wb.Sheets.Encabezados) : '', r = GP.leerCredito(filas, enc);
         if (r.bloquea) throw new Error(r.errores.join(' '));
         const k = await (await fsGN()).cargarCredito(r, { nombre: f.name, tamano: f.size }); H.registrar('Gastos: cargó un crédito', r.nombre);
@@ -539,9 +542,9 @@ function esCartola(wb, XLSX, H) {
 }
 // v0.96.0 · Boleta de luz (CGE) o agua (ESSBIO) en PDF: el mismo lector del Gastos anterior; entra como documento con su N° de cliente
 async function subirBoleta(f, H) {
-  const [Pv, Bo] = await Promise.all([import('./previred.js?v=0.140.1'), import('./boletas.js?v=0.140.1')]);
+  const [Pv, Bo] = await Promise.all([import('./previred.js?v=0.141.0'), import('./boletas.js?v=0.141.0')]);
   let lineas = null; try { lineas = await Pv.lineasDelPdf(f); } catch (x) { throw new Error('no se pudo leer el PDF.'); }
-  const GP = await import('./gn-pdf.js?v=0.140.1'), tipo = GP.tipoPdf(lineas);
+  const GP = await import('./gn-pdf.js?v=0.141.0'), tipo = GP.tipoPdf(lineas);
   if (tipo) return subirOtroPdf(f, H, GP, tipo, lineas);
   if (Pv.esComprobante(lineas) || Pv.esCertificado(lineas)) { let r; try { r = Pv.leerPdf(lineas); } catch (x) { throw new Error(x.message); } return subirPrevired(f, H, r); }
   const r = Bo.leerBoleta(lineas);
@@ -575,7 +578,7 @@ async function subirOtroPdf(f, H, GP, tipo, lineas) {
 // v0.97.0 · Previred: el CSV de la nómina o el comprobante de pago (los lectores del Gastos anterior) → el documento del mes
 async function subirPrevired(f, H, r) {
   if (r.bloquea) throw new Error(`Previred no se guardó. ${(r.avisos || []).join(' ')}`);
-  const [GP, G3D] = await Promise.all([import('./gn-pdf.js?v=0.140.1'), import('./gastos-g3d.js?v=0.140.1')]);
+  const [GP, G3D] = await Promise.all([import('./gn-pdf.js?v=0.141.0'), import('./gastos-g3d.js?v=0.141.0')]);
   const id = GN.idCarga('previred'), d = GP.docDePrevired(r, G3D.venceDe(r.periodo), id);
   const k = await (await fsGN()).cargarPdf(d, { nombre: f.name, tamano: f.size }, 'previred');
   H.registrar('Gastos: cargó Previred', `${d.tipoTexto} · ${k.texto}`);
@@ -594,7 +597,7 @@ async function subirSii(f, txt, H) {
 }
 // v0.101.1 · Después de subir compras del SII: Finanzas revisa los precios de las materias primas (sin esperar; nunca falla hacia afuera)
 function preciosDeMP(H) {
-  import('./finanzas.js?v=0.140.1').then(F => F.preciosTrasImportar()).then(x => {
+  import('./finanzas.js?v=0.141.0').then(F => F.preciosTrasImportar()).then(x => {
     if (!x || (!x.error && !(x.aplicadas.length || x.porConfirmar || x.sinAsociar))) return;
     const t = x.error ? `No se pudieron revisar los precios de las materias primas (${H.esc(x.error)}): hágalo en <a href="#finanzas/costos/compras">Finanzas → Costos → Compras del SII</a>.`
       : `Precios de materias primas: ${x.aplicadas.length} ${x.aplicadas.length === 1 ? 'actualizado' : 'actualizados'}${x.porConfirmar ? ` · ${x.porConfirmar} por confirmar` : ''}${x.sinAsociar ? ` · ${x.sinAsociar} ${x.sinAsociar === 1 ? 'producto' : 'productos'} sin asociar` : ''} · <a href="#finanzas/costos/compras">Ver en Finanzas</a>.`;
@@ -690,6 +693,9 @@ function acciones(el, H) {
     if (ds.gnTrabNuevo !== undefined) return dlgTrabajador(el, H, '', '', '');
     if (ds.gnTermino) return dlgTermino(el, H, ds.gnTermino, ds.razon || '', ds.rut || '');
     if (ds.gnDoctrab) return dlgDocTrab(el, H, ds.gnDoctrab, ds.razon || '', ds.rut || '');
+    if (ds.gnJornada) return dlgJornada(el, H, ds.gnJornada, ds.razon || '', ds.rut || '');   // v0.141.0
+    if (ds.gnJornadaEnviar) return reenviarJornada(el, H, ds.gnJornadaEnviar, ds.razon || '', ds.rut || '');
+    if (ds.gnAsisReintentar !== undefined) { st.asis = null; return cargarAsistencia(el, H, ds.gnAsisReintentar).catch(() => {}); }
     if (ds.gnDoctrabNova) return dlgDocTrabNoVa(el, H, ds.gnDoctrabNova, ds.id);
     if (ds.gnTrib) return dlgTrib(el, H, ds.tipo, ds.gnTrib, ds.nombre || ds.gnTrib);
     if (ds.gnPrevia !== undefined) return abrirPrevia(el, H);
@@ -990,7 +996,7 @@ async function subirFotoDe(dlg, pref, { fecha, razon, monto }, bt) {
   if (!/^application\/pdf$|^image\//.test(f.type || '')) throw new Error('Sirve una foto o un PDF.');
   const txt = bt ? bt.textContent : ''; if (bt) bt.textContent = 'Subiendo la foto…';
   try {
-    const G = await import('./gastos.js?v=0.140.1'), b64 = await G.aBase64(f);
+    const G = await import('./gastos.js?v=0.141.0'), b64 = await G.aBase64(f);
     const ext = (f.name.match(/\.[A-Za-z0-9]{2,5}$/) || [f.type === 'application/pdf' ? '.pdf' : '.jpg'])[0], nombre = nombreFoto(fecha, razon, monto) + ext;
     const r = await G.subidor()({ tipo: 'comprobante', fecha: String(fecha || isoHoy()).split('-').reverse().join('-'), imageData: b64, mimeType: f.type, fileName: nombre });
     if (!r || !r.url) throw new Error('Drive no devolvió el enlace de la foto. Intente de nuevo (o registre sin foto y agréguela después).');
@@ -1128,7 +1134,7 @@ export async function dlgBoleta(H, file, { el = null } = {}) {
         else if (cands.length) { mostrarPagos(dlg, H, cands, () => dlg.querySelector('form').requestSubmit()); bt.disabled = false; bt.textContent = t0; return; }
       }
       bt.textContent = 'Subiendo la foto…';
-      const f = await achicar(foto), G = await import('./gastos.js?v=0.140.1'), b64 = await G.aBase64(f), nombre = nombreFoto(fecha, donde.value || 'Boleta', monto) + '.jpg';
+      const f = await achicar(foto), G = await import('./gastos.js?v=0.141.0'), b64 = await G.aBase64(f), nombre = nombreFoto(fecha, donde.value || 'Boleta', monto) + '.jpg';
       const r = await G.subidor()({ tipo: 'comprobante', fecha: fecha.split('-').reverse().join('-'), imageData: b64, mimeType: f.type || 'image/jpeg', fileName: nombre });
       if (!r || !r.url) throw new Error('Drive no devolvió el enlace de la foto. Intente de nuevo.');
       bt.textContent = 'Guardando…';
@@ -1171,7 +1177,7 @@ export async function dlgSinDocEfectivo(H, m) {
       try {
         const c = leer(); c.item = itemValido(c.item); if (!c.item) throw new Error('Elija el ítem.');
         const FS = await fsGN(), monto = Math.round(Number(m.monto) || 0);
-        const [EM, EF] = await Promise.all([import('./efectivo-modelo.js?v=0.140.1'), import('./efectivo-fs.js?v=0.140.1')]);
+        const [EM, EF] = await Promise.all([import('./efectivo-modelo.js?v=0.141.0'), import('./efectivo-fs.js?v=0.141.0')]);
         const r = await FS.registrarSinBanco({ medio: 'efectivo', tipo: 'sin', proveedor: prov.value, monto, fecha: m.dia, item: c.item, areas: c.areas, repartoId: c.repartoId, nota: dlg.querySelector('#se-nota').value,
           efectivo: { id: m.id, col: m.col || 'efectivo_movimientos', origen: EM.origenEfectivo(m), ...(m.sucursal ? { sucursal: m.sucursal } : {}) } });
         await EF.unir(m, { docId: r.docId, pagoId: r.pagoId, documento: 'Sin documento', proveedor: String(prov.value || '').slice(0, 120), monto }); EF.olvidarPorUnir();
@@ -1184,7 +1190,7 @@ export async function dlgSinDocEfectivo(H, m) {
 // origen: 'caja' = retiros "Pago a proveedor" de una caja de venta; 'cobro' = pagos anotados al recibir un cobro; 'admin' = de la caja de administración.
 async function pagosSinBoleta(monto, origen, fecha, hasta = fecha, diasAntes = 30) {   // v0.135.0: hasta (una boleta que espera: hasta hoy)
   try {
-    const [EM, EF] = await Promise.all([import('./efectivo-modelo.js?v=0.140.1'), import('./efectivo-fs.js?v=0.140.1')]);
+    const [EM, EF] = await Promise.all([import('./efectivo-modelo.js?v=0.141.0'), import('./efectivo-fs.js?v=0.141.0')]);
     const l = await EF.leerPorUnir(), desde = new Date(new Date(fecha + 'T12:00:00').getTime() - diasAntes * 864e5).toISOString().slice(0, 10);
     return l.filter(m => Math.round(Number(m.monto) || 0) === monto && String(m.dia || '') >= desde && String(m.dia || '') <= hasta && ['pago', 'pago_proveedor'].includes(m.motivo) && m.estado === 'por_unir')
       .filter(m => origen === 'caja' ? m.col === 'caja_movimientos' : origen === 'cobro' ? m.col !== 'caja_movimientos' && /^Al recibir/.test(m.nota || '') : m.col !== 'caja_movimientos')
@@ -1203,14 +1209,14 @@ function mostrarPagos(dlg, H, cands, seguir) {
 }
 // La boleta con un pago en efectivo que la esperaba (lo mismo que "Unir a su documento" en Efectivo)
 async function unirBoletaConPago(FS, doc, x, monto) {
-  const [EM, EF] = await Promise.all([import('./efectivo-modelo.js?v=0.140.1'), import('./efectivo-fs.js?v=0.140.1')]), m = x.m;
+  const [EM, EF] = await Promise.all([import('./efectivo-modelo.js?v=0.141.0'), import('./efectivo-fs.js?v=0.141.0')]), m = x.m;
   const pago = await FS.pagarConEfectivo({ id: doc.id, estado: 'pendiente', razon: doc.razon }, { id: m.id, col: m.col || 'efectivo_movimientos', sucursal: m.sucursal || '', dia: m.dia, monto, origen: EM.origenEfectivo(m), clave: EM.claveUnion(m), texto: `Efectivo · ${EM.textoOrigenEfectivo(m)} · ${m.detalle || ''}` });
   await EF.unir(m, { docId: doc.id, pagoId: pago.pagoId || '', documento: 'Boleta', proveedor: String(doc.razon || '').slice(0, 120), monto });
   EF.olvidarPorUnir();
 }
 // Efectivo de la caja de administración: la salida "Pago en efectivo" en Efectivo, unida a la boleta (como "Unir a su documento")
 async function pagarBoletaEfectivo(FS, doc, { monto, fecha, donde }) {
-  const [EM, EF] = await Promise.all([import('./efectivo-modelo.js?v=0.140.1'), import('./efectivo-fs.js?v=0.140.1')]);
+  const [EM, EF] = await Promise.all([import('./efectivo-modelo.js?v=0.141.0'), import('./efectivo-fs.js?v=0.141.0')]);
   const r = EM.revisar({ tipo: 'salida', motivo: 'pago', monto: String(monto), dia: fecha, detalle: donde || 'Boleta', documento: 'Boleta', nota: 'Anotada con su foto en Gastos' }, isoHoy());
   if (r.error) throw new Error(r.error);
   r.mov.boleta = true;   // v0.131.0: así Efectivo la reconoce (boleta primero, pago después)
@@ -1929,7 +1935,108 @@ function trabajadorHtml(H, base, razon, rut) {
     ${S.prov || S.usado ? fila('Acumulado desde el inicio', `${H.pesos(S.prov)}${S.usado ? ` − usado ${H.pesos(S.usado)}` : ''}`) : ''}
     ${antes ? `<p class="ayuda">Antes del inicio ya llevaba años con contrato indefinido: unos ${H.pesos(antes)} de indemnización acumulada (estimado). Va al balance de apertura.</p>` : ''}
     <div class="gn-acc"><button type="button" class="btn-sec btn-chico" data-gn-trab="${H.esc(base)}" data-razon="${H.esc(razon)}" data-rut="${H.esc(rut)}">${t ? 'Cambiar datos del trabajador' : 'Anotar datos del trabajador'}</button>${TR.terminado(x) ? '' : `<button type="button" class="btn-sec btn-chico gn-btn-termino" data-gn-termino="${H.esc(base)}" data-razon="${H.esc(razon)}" data-rut="${H.esc(rut)}">Término del contrato</button>`}</div></div>
-    ${terminoHtml(H, x, base, razon, rut)}${docsTrabHtml(H, x, base, razon, rut)}`;
+    ${TR.terminado(x) ? '' : jornadaHtml(H, x, base, razon, rut)}${terminoHtml(H, x, base, razon, rut)}${docsTrabHtml(H, x, base, razon, rut)}`;
+}
+// ═══════════════ v0.141.0 · Jornada y vacaciones (con Asistencia) ═══════════════
+const TXT_JORNADA = 'Lo que dice el contrato sobre la jornada: horas semanales y horario de cada día (entrada y salida; el día libre va vacío). Se escribe solo aquí y se envía a Asistencia, que lo usa en "mis horas" de la tablet, para las horas extra y en el cierre del 25.\nVacaciones: se ganan 15 días hábiles al año (1,25 por mes trabajado). El saldo inicial son los días que la persona tenía pendientes a una fecha (lo sabe la contadora o está en las liquidaciones). Desde esa fecha, Asistencia suma 1,25 por mes completo y resta las vacaciones autorizadas o firmadas. El feriado progresivo (más de 10 años trabajados) no se calcula: si alguien lo tiene, súmelo en el saldo inicial.\nPara enviar y leer de Asistencia se usa la sesión del panel admin de Asistencia en este computador.';
+// st.asis: { estado: 'cargando' | 'ok' | 'error', personas, comprobantes, error, sinSesion }
+const personaAsis = correo => ((st.asis && st.asis.personas) || []).find(p => p.email.toLowerCase() === String(correo || '').toLowerCase()) || null;
+function jornadaHtml(H, x, base, razon, rut) {
+  const j = x.jornada, A = st.asis, p = j ? personaAsis(j.correo) : null, fila = (k, v) => `<div class="gn-fila"><span>${k}</span><b>${v}</b></div>`;
+  const hor = j ? [1, 2, 3, 4, 5, 6, 7].filter(d => j.horario && j.horario[d]).map(d => `${JR.DIAS[d]} ${H.esc(j.horario[d].replace('-', '–'))}`).join(' · ') || 'sin horario' : '';
+  const dif = j && A && A.estado === 'ok' ? (p ? JR.diferencias(j, x.ficha, p) : null) : [];
+  const btn = `data-razon="${H.esc(razon)}" data-rut="${H.esc(rut)}"`;
+  let asis = '';
+  if (!A || A.estado === 'cargando') asis = '<p class="ayuda">Consultando Asistencia…</p>';
+  else if (A.estado === 'error') asis = `<p class="gn-cl gn-aviso-c">${H.esc(A.error)}${A.sinSesion ? ` <a href="${ASIS.URL_ADMIN}" target="_blank" rel="noopener">Abrir Asistencia admin<span class="sr"> (se abre en otra pestaña)</span></a>` : ''} <button type="button" class="gn-link" data-gn-asis-reintentar="${H.esc(base)}">Reintentar</button></p>`;
+  else if (j && !p) asis = '<p class="gn-cl gn-cl-falta">Esa persona ya no está en Asistencia: elija otra en "Cambiar jornada".</p>';
+  else if (j && p) asis = (p.saldo ? fila('Saldo de vacaciones hoy', `${JR.dias(p.saldo.saldo)} días hábiles`) + `<small>${H.esc(JR.textoSaldo(p.saldo))}</small>` : '')
+    + (dif.length ? `<p class="gn-cl gn-aviso-c">Asistencia tiene otro dato en: ${H.esc(dif.join(', '))}. <button type="button" class="gn-link" data-gn-jornada-enviar="${H.esc(base)}" ${btn}>Enviar de nuevo</button></p>` : '<p class="ayuda">Al día con Asistencia.</p>');
+  return `<div class="gn-it gn-trab gn-jornada"><span class="gn-sub">Jornada y vacaciones ${H.info('Jornada y vacaciones', TXT_JORNADA)}</span>
+    ${j ? `${fila('Persona en Asistencia', H.esc(p ? p.nombre : j.correo))}${fila('Horas semanales', `${JR.dias(j.horasSemana)} h`)}<div class="gn-fila"><span>Horario</span><b class="gn-hor">${hor}</b></div>${fila('Saldo inicial', `${JR.dias(j.saldoInicial)} días hábiles al ${H.esc(JR.fechaCorta(j.saldoDesde))}`)}`
+      : '<p class="ayuda">Sin jornada anotada. Escriba aquí sus horas semanales, su horario y su saldo de vacaciones: se envían a Asistencia.</p>'}
+    ${asis}
+    <div class="gn-acc"><button type="button" class="btn-sec btn-chico" data-gn-jornada="${H.esc(base)}" ${btn}>${j ? 'Cambiar jornada' : 'Anotar jornada'}</button></div></div>`;
+}
+// Lee de Asistencia (una vez por visita a Gastos) y copia a Documentos los comprobantes firmados que falten
+async function cargarAsistencia(el, H, clave) {
+  if (st.asis && st.asis.estado === 'ok') return sincronizarComprobantes(el, H, clave);
+  if (st.asis) return;   // cargando, o con error hasta que se aprete "Reintentar"
+  st.asis = { estado: 'cargando' };
+  try { const r = await ASIS.llamar('fichasJornada'); st.asis = { estado: 'ok', personas: r.personas || [], comprobantes: r.comprobantes || [], hoy: r.hoy }; }
+  catch (e) { st.asis = { estado: 'error', error: e.message || 'No se pudo leer Asistencia.', sinSesion: e.code === 'sin_sesion' }; }
+  if (!enFicha_(clave)) return;
+  if (st.asis.estado === 'ok') await sincronizarComprobantes(el, H, clave);
+  if (enFicha_(clave)) repintarQuieto(el, H);
+}
+const enFicha_ = clave => (location.hash || '') === '#gastos/equipo/' + encodeURIComponent(clave);
+async function sincronizarComprobantes(el, H, clave) {
+  const x = TR.equipo(st.D || {}).find(t => t.clave === clave); if (!x || !x.jornada) return;
+  st.asisSync = st.asisSync || {}; if (st.asisSync[clave]) return; st.asisSync[clave] = true;
+  const nuevos = JR.comprobantesNuevos(x.documentos, st.asis.comprobantes, x.jornada.correo); if (!nuevos.length) return;
+  const P = st.D.provs || (st.D.provs = {}), razon = (P[clave] && P[clave].razon) || x.nombre, rut = (P[clave] && P[clave].rut) || '';
+  let n = 0;
+  for (const c of nuevos) {
+    try { const d = await (await fsGN()).agregarDocTrab(clave, JR.docDeComprobante(c), { razon, rut });
+      const prev = (P[clave] && P[clave].documentosTrab) || []; if (!prev.some(y => y.id === d.id)) P[clave] = { ...(P[clave] || { razon, rut }), documentosTrab: prev.concat([d]) }; n++; }
+    catch (e) { st.err = H.esc('No se pudo copiar un comprobante de vacaciones: ' + (e.message || H.mensajeError(e))); break; }
+  }
+  if (n) { st.msg = `Se ${n === 1 ? 'agregó un comprobante' : `agregaron ${n} comprobantes`} de vacaciones desde Asistencia (en Documentos).`; H.registrar('Gastos: comprobantes de vacaciones desde Asistencia', `${razon} · ${n}`); }
+  if (enFicha_(clave)) repintarQuieto(el, H);
+}
+async function enviarYGuardar(clave, datos, ficha, razon, rut) {
+  const j = JR.validarJornada(datos, ficha);
+  const otro = TR.equipo(st.D).find(o => o.clave !== clave && o.jornada && o.jornada.correo === j.correo && !TR.terminado(o));
+  if (otro) throw new Error(`Esa persona de Asistencia ya está unida a la ficha de ${otro.nombre}.`);
+  const r = await ASIS.llamar('setJornada', JR.paraAsistencia(j, ficha));
+  const x = await (await fsGN()).guardarJornada(clave, j, { razon, rut });
+  const p = personaAsis(j.correo); if (p) Object.assign(p, { horasSemana: r.horasSemana, horario: r.horario, jornada: r.jornada, saldo: r.saldo });
+  return x;
+}
+async function reenviarJornada(el, H, clave, razon, rut) {
+  if (st.ocupado) return; st.ocupado = true;
+  const x = TR.equipo(st.D).find(t => t.clave === clave);
+  try { const j = await enviarYGuardar(clave, x.jornada, x.ficha, razon, rut); H.registrar('Gastos: jornada enviada a Asistencia', razon); enFicha(el, H, clave, razon, rut, { jornada: j }, `Jornada de ${H.esc(razon)} enviada de nuevo a Asistencia.`); }
+  catch (e) { st.err = H.esc(e.message || H.mensajeError(e)); st.msg = ''; repintarQuieto(el, H); }
+  finally { st.ocupado = false; }
+}
+function dlgJornada(el, H, clave, razon, rut) {
+  const x = TR.equipo(st.D).find(t => t.clave === clave); if (!x) return;
+  const j = x.jornada || {}, h = j.horario || {}, A = st.asis;
+  const personas = A && A.estado === 'ok' ? A.personas.filter(p => p.activo || p.email === j.correo).sort((a, b) => (a.tipo === 'contrato') !== (b.tipo === 'contrato') ? (a.tipo === 'contrato' ? -1 : 1) : a.nombre.localeCompare(b.nombre, 'es')) : [];
+  const sinAsis = !personas.length;
+  const dlg = H.dialogo(`<form class="form-dialogo" novalidate><div class="titulo-fila"><h2>Jornada · ${H.esc(razon || x.nombre)}</h2>${H.info('Jornada y vacaciones', TXT_JORNADA)}</div>
+    ${!x.ficha || !x.ficha.ingreso ? '<p class="gn-cl gn-cl-falta">Primero anote la fecha de ingreso en "Datos del trabajador".</p>' : ''}
+    ${sinAsis ? `<p class="gn-cl gn-aviso-c">${H.esc(A && A.estado === 'error' ? A.error : 'Todavía no se lee Asistencia.')} <a href="${ASIS.URL_ADMIN}" target="_blank" rel="noopener">Abrir Asistencia admin<span class="sr"> (se abre en otra pestaña)</span></a></p>` : ''}
+    <div class="campo"><label for="jo-correo">Persona en Asistencia</label><select id="jo-correo" ${sinAsis ? 'disabled' : ''}><option value="">Elija</option>${personas.map(p => `<option value="${H.esc(p.email)}" ${p.email === j.correo ? 'selected' : ''}>${H.esc(p.nombre)}${p.tipo === 'contrato' ? '' : ' (honorarios)'}</option>`).join('')}</select></div>
+    <div class="campo"><label for="jo-horas">Horas semanales (contrato)</label><input id="jo-horas" inputmode="decimal" maxlength="5" value="${j.horasSemana ? H.esc(JR.dias(j.horasSemana)) : ''}" placeholder="Ej: 42"></div>
+    <fieldset class="campo"><legend>Horario pactado: entrada y salida (día libre: vacío)</legend><div class="gn-jo-dias">${[1, 2, 3, 4, 5, 6, 7].map(d => `<div data-jo-dia="${d}"><span>${JR.DIAS[d]}</span><input data-p="e" aria-label="${JR.DIAS[d]} entrada" placeholder="--:--" inputmode="numeric" maxlength="5" value="${H.esc((h[d] || '').slice(0, 5))}"><input data-p="s" aria-label="${JR.DIAS[d]} salida" placeholder="--:--" inputmode="numeric" maxlength="5" value="${H.esc((h[d] || '').slice(6))}"></div>`).join('')}</div>
+      <p class="ayuda" data-jo-suma></p></fieldset>
+    <div class="gn-dos"><div class="campo"><label for="jo-saldo">Saldo inicial de vacaciones (días hábiles)</label><input id="jo-saldo" inputmode="decimal" maxlength="6" value="${j.saldoInicial != null ? H.esc(JR.dias(j.saldoInicial)) : ''}" placeholder="Ej: 7,5"></div>
+      <div class="campo"><label for="jo-desde">Al día</label><input id="jo-desde" type="date" value="${H.esc(j.saldoDesde || isoHoy())}"></div></div>
+    <p class="ayuda">El saldo que tenía pendiente a esa fecha. Desde ahí Asistencia suma 1,25 días por mes completo y resta las vacaciones autorizadas. Si es nuevo, ponga 0 y su fecha de ingreso.</p>
+    <p class="error" data-err role="alert"></p>
+    <div class="botones"><button type="button" class="btn-sec" data-cerrar>Cancelar</button><button type="submit" class="btn" ${sinAsis ? 'disabled' : ''}>Guardar y enviar a Asistencia</button></div></form>`);
+  const campos = () => { const c = {}; dlg.querySelectorAll('[data-jo-dia]').forEach(f => { c[f.dataset.joDia] = { e: f.querySelector('[data-p=e]').value, s: f.querySelector('[data-p=s]').value }; }); return c; };
+  const suma = () => { const r = JR.horarioDeCampos(campos()), hs = JR.numero(dlg.querySelector('#jo-horas').value), el2 = dlg.querySelector('[data-jo-suma]');
+    if (r.error) { el2.textContent = r.error; return; } const t = JR.sumaHorario(r.horario);
+    el2.textContent = t ? `Suma ${JR.dias(t)} h a la semana${hs > 0 && Math.abs(t - hs) > 0.01 ? ` (el contrato dice ${JR.dias(hs)} h; la diferencia puede ser la colación)` : ''}.` : ''; };
+  dlg.querySelectorAll('[data-jo-dia] input, #jo-horas').forEach(i => i.addEventListener('input', suma)); suma();
+  // Si todavía no tiene jornada, al elegir la persona se traen las horas y el horario que ya tenía en Asistencia
+  const sel = dlg.querySelector('#jo-correo');
+  sel.addEventListener('change', () => { if (x.jornada) return; const p = personaAsis(sel.value); if (!p) return;
+    if (p.horasSemana) dlg.querySelector('#jo-horas').value = JR.dias(p.horasSemana);
+    dlg.querySelectorAll('[data-jo-dia]').forEach(f => { const t = (p.horario || {})[f.dataset.joDia] || ''; f.querySelector('[data-p=e]').value = t.slice(0, 5); f.querySelector('[data-p=s]').value = t.slice(6); });
+    suma(); });
+  dlg.querySelector('[data-cerrar]').onclick = () => dlg.close();
+  dlg.querySelector('form').addEventListener('submit', async ev => { ev.preventDefault(); const b = dlg.querySelector('[type=submit]'); b.disabled = true;
+    try { const r = JR.horarioDeCampos(campos()); if (r.error) throw new Error(r.error);
+      b.textContent = 'Enviando…';
+      const nj = await enviarYGuardar(clave, { correo: sel.value, horasSemana: dlg.querySelector('#jo-horas').value, horario: r.horario, saldoInicial: dlg.querySelector('#jo-saldo').value, saldoDesde: dlg.querySelector('#jo-desde').value }, x.ficha, razon, rut);
+      dlg.close(); H.registrar('Gastos: jornada del trabajador', `${razon} · ${nj.horasSemana} h`);
+      st.asisSync = {}; enFicha(el, H, clave, razon, rut, { jornada: nj }, `Jornada de ${H.esc(razon)} guardada y enviada a Asistencia.`);
+      cargarAsistencia(el, H, clave).catch(() => {}); }
+    catch (e) { b.textContent = 'Guardar y enviar a Asistencia'; falla(dlg, e, H); } });
 }
 // v0.124.3 · El término del contrato, a la vista en la ficha
 function terminoHtml(H, x, base, razon, rut) {
@@ -2005,7 +2112,7 @@ function dlgDocTrab(el, H, clave, razon, rut) {
       if (f.size > MAX_ARCHIVO) throw new Error('El archivo pesa más de 10 MB: comprímalo o súbalo en partes.');
       if (!/^application\/pdf$|^image\//.test(f.type || '')) throw new Error('Sirve un PDF o una foto.');
       b.textContent = 'Subiendo…';
-      const G = await import('./gastos.js?v=0.140.1'), b64 = await G.aBase64(f);
+      const G = await import('./gastos.js?v=0.141.0'), b64 = await G.aBase64(f);
       const ext = (f.name.match(/\.[A-Za-z0-9]{2,5}$/) || [f.type === 'application/pdf' ? '.pdf' : '.jpg'])[0];
       const nombre = `Trabajador - ${razon} - ${TR.TIPOS_DOC[tipo]} - ${fecha || isoHoy()}${ext}`.replace(/[\/\\:*?"<>|]/g, '_').slice(0, 120);
       const fd = (fecha || isoHoy()).split('-').reverse().join('-');

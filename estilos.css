@@ -3589,3 +3589,10 @@ dialog.dialogo:has(.mr-dlg) { width: min(980px, calc(100vw - 32px)); max-width: 
 .rv-syrup-caja { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; }
 .rv-syrup-caja label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
 .rv-syrup-caja input[type=checkbox] { width: 20px; height: 20px; }
+/* v0.141.0 · Jornada y vacaciones en la ficha del trabajador */
+.gn-jornada .gn-hor { font-weight: 500; font-size: 12.5px; }
+.gn-jornada small { display: block; color: var(--suave); font-size: 12px; margin: 2px 0 4px; }
+.gn-jo-dias { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.gn-jo-dias > div { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.gn-jo-dias > div span { grid-column: 1 / -1; font-size: 12px; font-weight: 600; }
+.gn-jo-dias input { width: 100%; min-width: 0; text-align: center; }
