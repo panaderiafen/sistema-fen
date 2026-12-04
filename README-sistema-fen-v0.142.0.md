@@ -5,7 +5,7 @@
 ## Qué cambia
 - Gastos: botón nuevo **"Excel para la contadora"**, al lado de "+ Boleta".
 - Se elige desde qué mes y hasta qué mes, y baja un Excel con tres hojas:
-  - **Gastos**: los gastos pagados que no vienen del SII (boletas, efectivo, luz, agua y gas, arriendos, notaría, cargos internacionales, gastos sin documento, cuotas de créditos y del Fondo Esperanza). Una fila por pago, con la fecha del pago. Columnas de la plantilla de contable.app y, al final: foto (enlace a Drive), id_categoria y revisar.
+  - **Gastos**: los gastos pagados que no vienen del SII (boletas, efectivo, luz, agua y gas, arriendos, notaría, cargos internacionales, gastos sin documento, cuotas de créditos y del Fondo Esperanza). Una fila por pago, con la fecha del pago y su total (sin repartir entre áreas; el centro de costo sale solo si todo el pago es de un área). Columnas de la plantilla de contable.app y, al final: foto (enlace a Drive), id_categoria y revisar.
   - **Activos fijos**: equipos, habilitación de locales e intangibles del período, también los con factura.
   - **Resumen**: totales por categoría y lo que no se incluyó.
 - No van: facturas del SII, sueldos, Previred, F29, boletas de terceros, retiros del dueño.

@@ -10,6 +10,7 @@
 //  · No van: facturas del SII (ella ya las tiene), sueldos, Previred, F29 y boletas de terceros (las hace o las tiene ella),
 //    retiros del dueño (no son gasto).
 //  · Los activos fijos van además en una hoja aparte, TODOS (también los con factura), para que ella sepa qué registrar como activo.
+//  · Sin reparto por área: una fila por pago y categoría (centro_costo solo si todo el pago es de un área).
 //  Columnas de la hoja "Gastos": las de su plantilla (plantilla_gastos.xlsx), en su orden, y al final foto, id_categoria y revisar.
 // ═══════════════════════════════════════════════
 const s = v => String(v == null ? '' : v).trim();
@@ -101,13 +102,22 @@ export function armar(D, clasifDe, desde, hasta) {
     const c = clasifDe(d), partes0 = c && c.partes && c.partes.length ? c.partes : null;
     if (!partes0) { sinClasificar.push({ fecha: p.fecha, razon: d.razon, monto: entero(p.monto) }); }
     const partes = repartir(entero(p.monto), partes0 || [{ item: '', area: '', monto: entero(p.monto) }]);
+    // v0.142.0: sin reparto por área (eso es gestión interna de Fën): una fila por pago y por categoría, con su total
+    const grupos = new Map();
     partes.forEach(pt => {
       if (!pt.monto) return;
       if (NO_VAN.includes(norm(pt.item))) { contar('Sueldos, imposiciones e impuestos'); return; }
       const cat = pt.item ? categoriaDe(pt.item, d) : { cat: '', id: '', ok: false };
-      const com = [textoPago(p), esMutuo(d, pt.item) ? 'Préstamo del dueño a la empresa (contrato de mutuo), crédito Fondo Esperanza' : '', s(p.nota)].filter(Boolean).join(' · ');
-      const rev = !pt.item ? 'Sin clasificar en Fën' : cat.sinTabla ? `Ítem "${pt.item}" sin categoría en la tabla` : !cat.id ? 'Sin categoría que calce' : !cat.ok ? 'Categoría por confirmar' : '';
-      gastos.push([fechaCl(p.fecha), pt.monto, descripcion(d, partes0 && partes0.length > 1 ? pt : null), cat.cat, AREAS[pt.area] || s(pt.area), com, s(d.razon), s(d.rut), tipoDoc(d), s(d.folio),
+      const k = `${cat.cat}|${cat.id}`, g = grupos.get(k) || { cat, monto: 0, items: [], areas: [], mutuo: false };
+      g.monto += pt.monto; if (pt.item && !g.items.includes(pt.item)) g.items.push(pt.item); if (pt.area && !g.areas.includes(pt.area)) g.areas.push(pt.area);
+      g.mutuo = g.mutuo || esMutuo(d, pt.item); grupos.set(k, g);
+    });
+    const varias = grupos.size > 1;
+    grupos.forEach(g => {
+      const cat = g.cat, item = g.items[0] || '';
+      const com = [textoPago(p), g.mutuo ? 'Préstamo del dueño a la empresa (contrato de mutuo), crédito Fondo Esperanza' : '', s(p.nota)].filter(Boolean).join(' · ');
+      const rev = !item ? 'Sin clasificar en Fën' : cat.sinTabla ? `Ítem "${item}" sin categoría en la tabla` : !cat.id ? 'Sin categoría que calce' : !cat.ok ? 'Categoría por confirmar' : '';
+      gastos.push([fechaCl(p.fecha), g.monto, descripcion(d, varias ? { item: g.items.join(' y ') } : null), cat.cat, g.areas.length === 1 ? (AREAS[g.areas[0]] || g.areas[0]) : '', com, s(d.razon), s(d.rut), tipoDoc(d), s(d.folio),
         '', '', '', (d.foto && d.foto.url) || '', cat.id || '', rev]);
     });
   });
@@ -119,11 +129,10 @@ export function armar(D, clasifDe, desde, hasta) {
     const partesAF = c.partes.filter(pt => ACTIVOS.includes(norm(pt.item))); if (!partesAF.length) return;
     const f = primerPago[d.id] || s(d.fecha); if (!enRango(f)) return;
     const det = (d.detalle || []).map(x => s(x.descripcion)).filter(Boolean).join(', ').slice(0, 250) || s(d.tipoTexto);
-    partesAF.forEach(pt => {
-      const neto = entero(pt.monto), iva = d.origen === 'sii' && entero(d.neto) ? Math.round(entero(d.iva) * neto / entero(d.neto)) : 0;
-      activos.push([primerPago[d.id] ? fechaCl(primerPago[d.id]) : '', fechaCl(d.fecha), det, s(pt.item), s(d.razon), s(d.rut), s(d.tipoTexto), s(d.folio), neto, iva, neto + iva,
-        AREAS[pt.area] || s(pt.area), categoriaDe(pt.item, d).cat, (d.foto && d.foto.url) || (d.origen === 'sii' ? 'En el registro de compras del SII' : '')]);
-    });
+    const neto = partesAF.reduce((t, pt) => t + entero(pt.monto), 0), areas = [...new Set(partesAF.map(pt => pt.area).filter(Boolean))];
+    const iva = d.origen === 'sii' && entero(d.neto) ? Math.round(entero(d.iva) * neto / entero(d.neto)) : 0, item = [...new Set(partesAF.map(pt => s(pt.item)))].join(' y ');
+    activos.push([primerPago[d.id] ? fechaCl(primerPago[d.id]) : '', fechaCl(d.fecha), det, item, s(d.razon), s(d.rut), s(d.tipoTexto), s(d.folio), neto, iva, neto + iva,
+      areas.length === 1 ? (AREAS[areas[0]] || areas[0]) : '', categoriaDe(partesAF[0].item, d).cat, (d.foto && d.foto.url) || (d.origen === 'sii' ? 'En el registro de compras del SII' : '')]);
   });
   activos.sort((a, b) => s(a[0] || a[1]).split('-').reverse().join('').localeCompare(s(b[0] || b[1]).split('-').reverse().join('')));
   return { gastos, activos, fuera, sinClasificar, revisar: gastos.filter(r => r[15]).length };
