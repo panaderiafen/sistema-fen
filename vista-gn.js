@@ -7,24 +7,25 @@
 //  La cartola de BancoEstado sigue pasando sus abonos a Ventas B2B → Conciliación, igual que antes.
 //  H = ayudas de app.js: { esc, info, icono, registrar, mensajeError, pesos, diaTexto, cargarXLSX, B2b, Cartola }
 // ═══════════════════════════════════════════════
-import * as GN from './gn-modelo.js?v=0.141.0';
-import * as GB from './gn-bandeja.js?v=0.141.0';
-import * as CP from './cartolas-periodo.js?v=0.141.0';   // v0.127.2: cartolas por período
-import * as AR from './areas.js?v=0.141.0';
-import * as Sii from './sii.js?v=0.141.0';
-import * as MP from './mercadopago.js?v=0.141.0';
-import * as GI from './gn-items.js?v=0.141.0';   // v0.102.0: catálogo de ítems
-import * as GF from './gn-finanzas.js?v=0.141.0';
-import * as PC from './plan-cuentas.js?v=0.141.0';
-import * as FR from './finanzas-resultados.js?v=0.141.0';
-import * as TR from './trabajadores.js?v=0.141.0';   // v0.104.0: ficha del trabajador y provisión
-import * as JR from './jornada-modelo.js?v=0.141.0';   // v0.141.0: jornada y vacaciones (con Asistencia)
-import * as ASIS from './asistencia-api.js?v=0.141.0';   // v0.141.0
-import * as GT from './tributario.js?v=0.141.0';   // v0.108.0: gestión y tributario
+import * as GN from './gn-modelo.js?v=0.142.0';
+import * as GB from './gn-bandeja.js?v=0.142.0';
+import * as CP from './cartolas-periodo.js?v=0.142.0';   // v0.127.2: cartolas por período
+import * as AR from './areas.js?v=0.142.0';
+import * as Sii from './sii.js?v=0.142.0';
+import * as MP from './mercadopago.js?v=0.142.0';
+import * as GI from './gn-items.js?v=0.142.0';   // v0.102.0: catálogo de ítems
+import * as GF from './gn-finanzas.js?v=0.142.0';
+import * as PC from './plan-cuentas.js?v=0.142.0';
+import * as FR from './finanzas-resultados.js?v=0.142.0';
+import * as TR from './trabajadores.js?v=0.142.0';   // v0.104.0: ficha del trabajador y provisión
+import * as JR from './jornada-modelo.js?v=0.142.0';
+import * as CO from './contadora-modelo.js?v=0.142.0';   // v0.142.0: Excel para la contadora   // v0.141.0: jornada y vacaciones (con Asistencia)
+import * as ASIS from './asistencia-api.js?v=0.142.0';   // v0.141.0
+import * as GT from './tributario.js?v=0.142.0';   // v0.108.0: gestión y tributario
 
 const st = { medio: '', qMov: '', vista: (() => { try { return localStorage.getItem('fen_gn_vista') || 'recientes'; } catch (e) { return 'recientes'; } })(), D: null, B: null, err: '', msg: '', subiendo: false, cuenta: '', cargando: false, ocupado: false, sel: { d: [], m: [], primero: '' }, carga: '', verConciliado: false, mesD: '', mesM: '', qListos: '', abrirListos: false };   // v0.125.1: qListos = buscador de Listos   // v0.124.4: mesD / mesM = filtro por mes de cada lado ('' = todos)   // v0.105.0: carga = conciliar una cartola
 const $ = id => document.getElementById(id);
-const fsGN = () => import('./gn-fs.js?v=0.141.0');
+const fsGN = () => import('./gn-fs.js?v=0.142.0');
 const INICIO = () => (window.FEN_SIS && window.FEN_SIS.INICIO) || '2026-10-01';
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const fechaLarga = f => `${Number(f.slice(8, 10))} de ${MESES[Number(f.slice(5, 7)) - 1]} de ${f.slice(0, 4)}`;
@@ -55,7 +56,7 @@ const TXT_INICIO = 'Gastos parte desde cero. Lo anterior a esta fecha no entra, 
 
 function cab(H, tab) {
   return `<div class="cabecera"><div><h1 id="t-gastos">Gastos</h1><p>Lo que se debe y lo que salió, desde el ${H.esc(fechaLarga(INICIO()))} ${H.info('Desde cero', TXT_INICIO)}</p></div>
-    <button type="button" class="btn bo-btn" data-gn-boleta>+ Boleta</button></div>
+    <div class="gn-cab-acc"><button type="button" class="btn-sec" data-gn-contadora>Excel para la contadora</button><button type="button" class="btn bo-btn" data-gn-boleta>+ Boleta</button></div></div>
     <nav class="pestanas" role="tablist" aria-label="Pestañas de Gastos">${TABS.map(([k, , t]) => `<a role="tab" href="${hashDe(k)}" aria-selected="${k === tab}">${t}</a>`).join('')}</nav>
     <div class="gn-drop${st.subiendo ? ' gn-drop-ocupado' : ''}" data-gn-drop>
       <label class="gn-drop-zona" for="gn-archivo">
@@ -460,6 +461,7 @@ function conectar(el, H) {
   const gc = el.querySelector('#gn-cartolas'); if (gc) gc.addEventListener('toggle', () => { try { localStorage.setItem('fen_gn_cartolas', gc.open ? '1' : '0'); } catch (e) {} });
   conectarDeudaAnterior(el, H);   // v0.128.2
   const bb = el.querySelector('[data-gn-boleta]'); if (bb) bb.addEventListener('click', () => tomarFotoBoleta(f => dlgBoleta(H, f, { el })));   // v0.130.0
+  const bc = el.querySelector('[data-gn-contadora]'); if (bc) bc.addEventListener('click', () => dlgContadora(H));   // v0.142.0
   el.querySelectorAll('[data-gn-cuenta]').forEach(b => b.addEventListener('click', () => { st.cuenta = b.dataset.gnCuenta; pintar(el, subActual(), H); }));
   el.querySelectorAll('[data-gn-vista]').forEach(b => b.addEventListener('click', () => { st.vista = b.dataset.gnVista; try { localStorage.setItem('fen_gn_vista', st.vista); } catch (e) { /* sin almacenamiento */ } pintar(el, subActual(), H); }));
   // v0.102.0 · Vista previa del catálogo: lo que se decide se guarda en la vista (nada se escribe hasta confirmar)
@@ -506,7 +508,7 @@ async function procesar(f, H) {
   if (e === 'pdf') return subirBoleta(f, H);
   if (e === 'csv') {
     const txt = await f.text();
-    const Pv = await import('./previred.js?v=0.141.0');
+    const Pv = await import('./previred.js?v=0.142.0');
     if (Pv.esCsvNomina(Pv.textoDeArchivo(await f.arrayBuffer()))) return subirPrevired(f, H, Pv.leerCsv(Pv.textoDeArchivo(await f.arrayBuffer())));
     const tipo = MP.tipoReporte(txt);
     if (tipo === 'liberaciones') return subirMP(f, txt, H);
@@ -520,13 +522,13 @@ async function procesar(f, H) {
   if (wb) {
     const tefs = H.B2b.leerTransferencias(wb, XLSX);
     if (tefs) { const r = await H.B2b.guardarTransferencias(tefs); H.registrar('Cargó transferencias recibidas', `${r.leidas} leídas · ${r.nuevas} nuevas`); return `<b>Transferencias recibidas</b>: ${r.leidas} en el archivo · ${r.nuevas} nuevas. Sirven a Ventas a empresas → Conciliación (quién pagó cada abono).`; }
-    { const GP = await import('./gn-pdf.js?v=0.141.0'), hC = wb.SheetNames.find(n => /^cr[eé]dito$/i.test(n)), hQ = wb.SheetNames.find(n => /^cuotas$/i.test(n));   // v0.124.5
+    { const GP = await import('./gn-pdf.js?v=0.142.0'), hC = wb.SheetNames.find(n => /^cr[eé]dito$/i.test(n)), hQ = wb.SheetNames.find(n => /^cuotas$/i.test(n));   // v0.124.5
       if (hC && hQ) { const fC = XLSX.utils.sheet_to_json(wb.Sheets[hC], { header: 1, defval: '', raw: true });
         if (GP.esTablaFen(wb.SheetNames, (fC[0] || [])[0])) { const r = GP.leerTablaFen(fC, XLSX.utils.sheet_to_json(wb.Sheets[hQ], { header: 1, defval: '', raw: true }));
           if (r.bloquea) throw new Error('la tabla no se guardó. ' + r.errores.slice(0, 4).join(' ') + (r.errores.length > 4 ? ` (y ${r.errores.length - 4} más)` : ''));
           const k = await (await fsGN()).cargarTablaCredito(r, { nombre: f.name, tamano: f.size }); H.registrar('Gastos: cargó una tabla de amortización', r.nombre);
           return `<b>${H.esc(r.nombre)}</b>: ${k.que === 'ya' ? 'se unió al crédito que ya estaba' : 'crédito nuevo'} · ${r.reales} ${r.reales === 1 ? 'cuota' : 'cuotas'} con capital, interés y comisiones del banco${k.cambiados ? ` · ${k.cambiados} ${k.cambiados === 1 ? 'cuota ya en Gastos se actualizó' : 'cuotas ya en Gastos se actualizaron'}` : ''}.${k.revisar ? ` <b>${k.revisar} ${k.revisar === 1 ? 'cuota pagada tiene' : 'cuotas pagadas tienen'} otro total en la tabla: revísela${k.revisar === 1 ? '' : 's'} (no se cambió).</b>` : ''}`; } } }
-    if (wb.SheetNames.includes('Datos')) { const GP = await import('./gn-pdf.js?v=0.141.0'), filas = XLSX.utils.sheet_to_json(wb.Sheets.Datos, { header: 1, defval: '', raw: false });
+    if (wb.SheetNames.includes('Datos')) { const GP = await import('./gn-pdf.js?v=0.142.0'), filas = XLSX.utils.sheet_to_json(wb.Sheets.Datos, { header: 1, defval: '', raw: false });
       if (GP.esDetalleCredito(filas)) { const enc = wb.SheetNames.includes('Encabezados') ? XLSX.utils.sheet_to_csv(wb.Sheets.Encabezados) : '', r = GP.leerCredito(filas, enc);
         if (r.bloquea) throw new Error(r.errores.join(' '));
         const k = await (await fsGN()).cargarCredito(r, { nombre: f.name, tamano: f.size }); H.registrar('Gastos: cargó un crédito', r.nombre);
@@ -542,9 +544,9 @@ function esCartola(wb, XLSX, H) {
 }
 // v0.96.0 · Boleta de luz (CGE) o agua (ESSBIO) en PDF: el mismo lector del Gastos anterior; entra como documento con su N° de cliente
 async function subirBoleta(f, H) {
-  const [Pv, Bo] = await Promise.all([import('./previred.js?v=0.141.0'), import('./boletas.js?v=0.141.0')]);
+  const [Pv, Bo] = await Promise.all([import('./previred.js?v=0.142.0'), import('./boletas.js?v=0.142.0')]);
   let lineas = null; try { lineas = await Pv.lineasDelPdf(f); } catch (x) { throw new Error('no se pudo leer el PDF.'); }
-  const GP = await import('./gn-pdf.js?v=0.141.0'), tipo = GP.tipoPdf(lineas);
+  const GP = await import('./gn-pdf.js?v=0.142.0'), tipo = GP.tipoPdf(lineas);
   if (tipo) return subirOtroPdf(f, H, GP, tipo, lineas);
   if (Pv.esComprobante(lineas) || Pv.esCertificado(lineas)) { let r; try { r = Pv.leerPdf(lineas); } catch (x) { throw new Error(x.message); } return subirPrevired(f, H, r); }
   const r = Bo.leerBoleta(lineas);
@@ -578,7 +580,7 @@ async function subirOtroPdf(f, H, GP, tipo, lineas) {
 // v0.97.0 · Previred: el CSV de la nómina o el comprobante de pago (los lectores del Gastos anterior) → el documento del mes
 async function subirPrevired(f, H, r) {
   if (r.bloquea) throw new Error(`Previred no se guardó. ${(r.avisos || []).join(' ')}`);
-  const [GP, G3D] = await Promise.all([import('./gn-pdf.js?v=0.141.0'), import('./gastos-g3d.js?v=0.141.0')]);
+  const [GP, G3D] = await Promise.all([import('./gn-pdf.js?v=0.142.0'), import('./gastos-g3d.js?v=0.142.0')]);
   const id = GN.idCarga('previred'), d = GP.docDePrevired(r, G3D.venceDe(r.periodo), id);
   const k = await (await fsGN()).cargarPdf(d, { nombre: f.name, tamano: f.size }, 'previred');
   H.registrar('Gastos: cargó Previred', `${d.tipoTexto} · ${k.texto}`);
@@ -597,7 +599,7 @@ async function subirSii(f, txt, H) {
 }
 // v0.101.1 · Después de subir compras del SII: Finanzas revisa los precios de las materias primas (sin esperar; nunca falla hacia afuera)
 function preciosDeMP(H) {
-  import('./finanzas.js?v=0.141.0').then(F => F.preciosTrasImportar()).then(x => {
+  import('./finanzas.js?v=0.142.0').then(F => F.preciosTrasImportar()).then(x => {
     if (!x || (!x.error && !(x.aplicadas.length || x.porConfirmar || x.sinAsociar))) return;
     const t = x.error ? `No se pudieron revisar los precios de las materias primas (${H.esc(x.error)}): hágalo en <a href="#finanzas/costos/compras">Finanzas → Costos → Compras del SII</a>.`
       : `Precios de materias primas: ${x.aplicadas.length} ${x.aplicadas.length === 1 ? 'actualizado' : 'actualizados'}${x.porConfirmar ? ` · ${x.porConfirmar} por confirmar` : ''}${x.sinAsociar ? ` · ${x.sinAsociar} ${x.sinAsociar === 1 ? 'producto' : 'productos'} sin asociar` : ''} · <a href="#finanzas/costos/compras">Ver en Finanzas</a>.`;
@@ -996,7 +998,7 @@ async function subirFotoDe(dlg, pref, { fecha, razon, monto }, bt) {
   if (!/^application\/pdf$|^image\//.test(f.type || '')) throw new Error('Sirve una foto o un PDF.');
   const txt = bt ? bt.textContent : ''; if (bt) bt.textContent = 'Subiendo la foto…';
   try {
-    const G = await import('./gastos.js?v=0.141.0'), b64 = await G.aBase64(f);
+    const G = await import('./gastos.js?v=0.142.0'), b64 = await G.aBase64(f);
     const ext = (f.name.match(/\.[A-Za-z0-9]{2,5}$/) || [f.type === 'application/pdf' ? '.pdf' : '.jpg'])[0], nombre = nombreFoto(fecha, razon, monto) + ext;
     const r = await G.subidor()({ tipo: 'comprobante', fecha: String(fecha || isoHoy()).split('-').reverse().join('-'), imageData: b64, mimeType: f.type, fileName: nombre });
     if (!r || !r.url) throw new Error('Drive no devolvió el enlace de la foto. Intente de nuevo (o registre sin foto y agréguela después).');
@@ -1134,7 +1136,7 @@ export async function dlgBoleta(H, file, { el = null } = {}) {
         else if (cands.length) { mostrarPagos(dlg, H, cands, () => dlg.querySelector('form').requestSubmit()); bt.disabled = false; bt.textContent = t0; return; }
       }
       bt.textContent = 'Subiendo la foto…';
-      const f = await achicar(foto), G = await import('./gastos.js?v=0.141.0'), b64 = await G.aBase64(f), nombre = nombreFoto(fecha, donde.value || 'Boleta', monto) + '.jpg';
+      const f = await achicar(foto), G = await import('./gastos.js?v=0.142.0'), b64 = await G.aBase64(f), nombre = nombreFoto(fecha, donde.value || 'Boleta', monto) + '.jpg';
       const r = await G.subidor()({ tipo: 'comprobante', fecha: fecha.split('-').reverse().join('-'), imageData: b64, mimeType: f.type || 'image/jpeg', fileName: nombre });
       if (!r || !r.url) throw new Error('Drive no devolvió el enlace de la foto. Intente de nuevo.');
       bt.textContent = 'Guardando…';
@@ -1177,7 +1179,7 @@ export async function dlgSinDocEfectivo(H, m) {
       try {
         const c = leer(); c.item = itemValido(c.item); if (!c.item) throw new Error('Elija el ítem.');
         const FS = await fsGN(), monto = Math.round(Number(m.monto) || 0);
-        const [EM, EF] = await Promise.all([import('./efectivo-modelo.js?v=0.141.0'), import('./efectivo-fs.js?v=0.141.0')]);
+        const [EM, EF] = await Promise.all([import('./efectivo-modelo.js?v=0.142.0'), import('./efectivo-fs.js?v=0.142.0')]);
         const r = await FS.registrarSinBanco({ medio: 'efectivo', tipo: 'sin', proveedor: prov.value, monto, fecha: m.dia, item: c.item, areas: c.areas, repartoId: c.repartoId, nota: dlg.querySelector('#se-nota').value,
           efectivo: { id: m.id, col: m.col || 'efectivo_movimientos', origen: EM.origenEfectivo(m), ...(m.sucursal ? { sucursal: m.sucursal } : {}) } });
         await EF.unir(m, { docId: r.docId, pagoId: r.pagoId, documento: 'Sin documento', proveedor: String(prov.value || '').slice(0, 120), monto }); EF.olvidarPorUnir();
@@ -1190,7 +1192,7 @@ export async function dlgSinDocEfectivo(H, m) {
 // origen: 'caja' = retiros "Pago a proveedor" de una caja de venta; 'cobro' = pagos anotados al recibir un cobro; 'admin' = de la caja de administración.
 async function pagosSinBoleta(monto, origen, fecha, hasta = fecha, diasAntes = 30) {   // v0.135.0: hasta (una boleta que espera: hasta hoy)
   try {
-    const [EM, EF] = await Promise.all([import('./efectivo-modelo.js?v=0.141.0'), import('./efectivo-fs.js?v=0.141.0')]);
+    const [EM, EF] = await Promise.all([import('./efectivo-modelo.js?v=0.142.0'), import('./efectivo-fs.js?v=0.142.0')]);
     const l = await EF.leerPorUnir(), desde = new Date(new Date(fecha + 'T12:00:00').getTime() - diasAntes * 864e5).toISOString().slice(0, 10);
     return l.filter(m => Math.round(Number(m.monto) || 0) === monto && String(m.dia || '') >= desde && String(m.dia || '') <= hasta && ['pago', 'pago_proveedor'].includes(m.motivo) && m.estado === 'por_unir')
       .filter(m => origen === 'caja' ? m.col === 'caja_movimientos' : origen === 'cobro' ? m.col !== 'caja_movimientos' && /^Al recibir/.test(m.nota || '') : m.col !== 'caja_movimientos')
@@ -1209,14 +1211,14 @@ function mostrarPagos(dlg, H, cands, seguir) {
 }
 // La boleta con un pago en efectivo que la esperaba (lo mismo que "Unir a su documento" en Efectivo)
 async function unirBoletaConPago(FS, doc, x, monto) {
-  const [EM, EF] = await Promise.all([import('./efectivo-modelo.js?v=0.141.0'), import('./efectivo-fs.js?v=0.141.0')]), m = x.m;
+  const [EM, EF] = await Promise.all([import('./efectivo-modelo.js?v=0.142.0'), import('./efectivo-fs.js?v=0.142.0')]), m = x.m;
   const pago = await FS.pagarConEfectivo({ id: doc.id, estado: 'pendiente', razon: doc.razon }, { id: m.id, col: m.col || 'efectivo_movimientos', sucursal: m.sucursal || '', dia: m.dia, monto, origen: EM.origenEfectivo(m), clave: EM.claveUnion(m), texto: `Efectivo · ${EM.textoOrigenEfectivo(m)} · ${m.detalle || ''}` });
   await EF.unir(m, { docId: doc.id, pagoId: pago.pagoId || '', documento: 'Boleta', proveedor: String(doc.razon || '').slice(0, 120), monto });
   EF.olvidarPorUnir();
 }
 // Efectivo de la caja de administración: la salida "Pago en efectivo" en Efectivo, unida a la boleta (como "Unir a su documento")
 async function pagarBoletaEfectivo(FS, doc, { monto, fecha, donde }) {
-  const [EM, EF] = await Promise.all([import('./efectivo-modelo.js?v=0.141.0'), import('./efectivo-fs.js?v=0.141.0')]);
+  const [EM, EF] = await Promise.all([import('./efectivo-modelo.js?v=0.142.0'), import('./efectivo-fs.js?v=0.142.0')]);
   const r = EM.revisar({ tipo: 'salida', motivo: 'pago', monto: String(monto), dia: fecha, detalle: donde || 'Boleta', documento: 'Boleta', nota: 'Anotada con su foto en Gastos' }, isoHoy());
   if (r.error) throw new Error(r.error);
   r.mov.boleta = true;   // v0.131.0: así Efectivo la reconoce (boleta primero, pago después)
@@ -1937,6 +1939,41 @@ function trabajadorHtml(H, base, razon, rut) {
     <div class="gn-acc"><button type="button" class="btn-sec btn-chico" data-gn-trab="${H.esc(base)}" data-razon="${H.esc(razon)}" data-rut="${H.esc(rut)}">${t ? 'Cambiar datos del trabajador' : 'Anotar datos del trabajador'}</button>${TR.terminado(x) ? '' : `<button type="button" class="btn-sec btn-chico gn-btn-termino" data-gn-termino="${H.esc(base)}" data-razon="${H.esc(razon)}" data-rut="${H.esc(rut)}">Término del contrato</button>`}</div></div>
     ${TR.terminado(x) ? '' : jornadaHtml(H, x, base, razon, rut)}${terminoHtml(H, x, base, razon, rut)}${docsTrabHtml(H, x, base, razon, rut)}`;
 }
+// ═══════════════ v0.142.0 · Excel para la contadora (gastos fuera del SII y activos fijos) ═══════════════
+const TXT_CONTADORA = 'Un Excel con lo que la contadora no ve en el registro de compras del SII: boletas, pagos en efectivo, luz, agua y gas, arriendos, notaría, cargos internacionales, gastos sin documento y cuotas de créditos (también las del Fondo Esperanza, como préstamo del dueño con contrato de mutuo).\nCada fila es un pago, con la fecha del pago, en las columnas de su plantilla de contable.app, con la categoría de contable.app y el enlace a la foto.\nNo van: facturas del SII, sueldos, Previred, F29, boletas de terceros ni retiros del dueño.\nLos activos fijos van además en una hoja aparte, todos (también los con factura), para que ella sepa qué registrar como activo.';
+const mesAntes = () => { const h = isoHoy(), y = +h.slice(0, 4), m = +h.slice(5, 7); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; };
+const finMes = mes => { const [y, m] = mes.split('-').map(Number); return `${mes}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`; };
+function dlgContadora(H) {
+  if (!st.D) return;
+  const ma = mesAntes(), ini = String(st.D.inicio || INICIO()).slice(0, 7);
+  const dlg = H.dialogo(`<form class="form-dialogo" novalidate><div class="titulo-fila"><h2>Excel para la contadora</h2>${H.info('Excel para la contadora', TXT_CONTADORA)}</div>
+    <p class="ayuda">Gastos pagados fuera del SII, con la fecha del pago, y los activos fijos del período.</p>
+    <div class="gn-dos"><div class="campo"><label for="co-desde">Desde el mes</label><input id="co-desde" type="month" min="${H.esc(ini)}" value="${H.esc(ma < ini ? ini : ma)}"></div>
+      <div class="campo"><label for="co-hasta">Hasta el mes</label><input id="co-hasta" type="month" min="${H.esc(ini)}" value="${H.esc(ma < ini ? ini : ma)}"></div></div>
+    <label class="check"><input type="checkbox" id="co-vacia"> Agregar una hoja vacía, con las mismas columnas, para completar a mano los meses anteriores</label>
+    <p class="ayuda" data-co-res></p><p class="error" data-err role="alert"></p>
+    <div class="botones"><button type="button" class="btn-sec" data-cerrar>Cerrar</button><button type="submit" class="btn">Bajar el Excel</button></div></form>`);
+  dlg.querySelector('[data-cerrar]').onclick = () => dlg.close();
+  dlg.querySelector('form').addEventListener('submit', async ev => {
+    ev.preventDefault(); const b = dlg.querySelector('[type=submit]'), err = dlg.querySelector('[data-err]'), res = dlg.querySelector('[data-co-res]'); err.textContent = '';
+    const d1 = dlg.querySelector('#co-desde').value, d2 = dlg.querySelector('#co-hasta').value;
+    if (!/^\d{4}-\d{2}$/.test(d1) || !/^\d{4}-\d{2}$/.test(d2) || d2 < d1) { err.textContent = 'Elija los meses (el "hasta" no puede ser antes del "desde").'; return; }
+    b.disabled = true; b.textContent = 'Armando…';
+    try {
+      const desde = `${d1}-01`, hasta = finMes(d2);
+      const r = CO.armar(st.D, x => GB.clasifDe(x, st.D.provs || {}, st.D.repartos || {}), desde, hasta);
+      const RS = await import('./respaldo.js?v=0.142.0'), XLSX = await RS.cargarXlsx();
+      const wb = RS.libro(XLSX, CO.libro(r, desde, hasta, { vacia: dlg.querySelector('#co-vacia').checked }));
+      const datos = XLSX.write(wb, { bookType: 'xlsx', type: 'array', compression: true });
+      const url = URL.createObjectURL(new Blob([datos], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })), a = document.createElement('a');
+      a.href = url; a.download = `fen-gastos-fuera-sii-${d1}${d2 !== d1 ? '-a-' + d2 : ''}.xlsx`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000);
+      const total = r.gastos.reduce((t, f) => t + f[1], 0);
+      res.innerHTML = `Listo: ${r.gastos.length} gastos ($${total.toLocaleString('es-CL')}) y ${r.activos.length} activos fijos.${r.revisar ? ` ${r.revisar} con la categoría por confirmar (columna "revisar").` : ''}${r.sinClasificar.length ? ` <b>${r.sinClasificar.length} pagos sin clasificar</b>: clasifíquelos en la Bandeja y vuelva a bajarlo.` : ''}`;
+      H.registrar('Gastos: Excel para la contadora', `${d1} a ${d2} · ${r.gastos.length} filas`);
+    } catch (e) { err.textContent = e.message || H.mensajeError(e); }
+    finally { b.disabled = false; b.textContent = 'Bajar el Excel'; }
+  });
+}
 // ═══════════════ v0.141.0 · Jornada y vacaciones (con Asistencia) ═══════════════
 const TXT_JORNADA = 'Lo que dice el contrato sobre la jornada: horas semanales y horario de cada día (entrada y salida; el día libre va vacío). Se escribe solo aquí y se envía a Asistencia, que lo usa en "mis horas" de la tablet, para las horas extra y en el cierre del 25.\nVacaciones: se ganan 15 días hábiles al año (1,25 por mes trabajado). El saldo inicial son los días que la persona tenía pendientes a una fecha (lo sabe la contadora o está en las liquidaciones). Desde esa fecha, Asistencia suma 1,25 por mes completo y resta las vacaciones autorizadas o firmadas. El feriado progresivo (más de 10 años trabajados) no se calcula: si alguien lo tiene, súmelo en el saldo inicial.\nPara enviar y leer de Asistencia se usa la sesión del panel admin de Asistencia en este computador.';
 // st.asis: { estado: 'cargando' | 'ok' | 'error', personas, comprobantes, error, sinSesion }
@@ -2112,7 +2149,7 @@ function dlgDocTrab(el, H, clave, razon, rut) {
       if (f.size > MAX_ARCHIVO) throw new Error('El archivo pesa más de 10 MB: comprímalo o súbalo en partes.');
       if (!/^application\/pdf$|^image\//.test(f.type || '')) throw new Error('Sirve un PDF o una foto.');
       b.textContent = 'Subiendo…';
-      const G = await import('./gastos.js?v=0.141.0'), b64 = await G.aBase64(f);
+      const G = await import('./gastos.js?v=0.142.0'), b64 = await G.aBase64(f);
       const ext = (f.name.match(/\.[A-Za-z0-9]{2,5}$/) || [f.type === 'application/pdf' ? '.pdf' : '.jpg'])[0];
       const nombre = `Trabajador - ${razon} - ${TR.TIPOS_DOC[tipo]} - ${fecha || isoHoy()}${ext}`.replace(/[\/\\:*?"<>|]/g, '_').slice(0, 120);
       const fd = (fecha || isoHoy()).split('-').reverse().join('-');

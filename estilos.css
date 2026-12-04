@@ -3596,3 +3596,5 @@ dialog.dialogo:has(.mr-dlg) { width: min(980px, calc(100vw - 32px)); max-width: 
 .gn-jo-dias > div { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .gn-jo-dias > div span { grid-column: 1 / -1; font-size: 12px; font-weight: 600; }
 .gn-jo-dias input { width: 100%; min-width: 0; text-align: center; }
+/* v0.142.0 · Gastos: botón "Excel para la contadora" junto a + Boleta */
+.gn-cab-acc { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
