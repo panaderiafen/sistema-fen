@@ -9,6 +9,8 @@
 //    contadora todavía no confirma salen marcadas en la columna "revisar".
 //  · No van: facturas del SII (ella ya las tiene), sueldos, Previred, F29 y boletas de terceros (las hace o las tiene ella),
 //    retiros del dueño (no son gasto).
+//  · Habilitación de locales (materiales, arreglos) va como gasto, no como activo: va en "Otros gastos del giro" de contable.app
+//    y en la cuenta 404002 "Gastos Mantención Local" de la contadora (dato de Emmanuel, 4 dic). El resto de los nombres, tal cual de la plantilla de contable.app.
 //  · Los activos fijos van además en una hoja aparte, TODOS (también los con factura), para que ella sepa qué registrar como activo.
 //  · Sin reparto por área: una fila por pago y categoría (centro_costo solo si todo el pago es de un área).
 //  Columnas de la hoja "Gastos": las de su plantilla (plantilla_gastos.xlsx), en su orden, y al final foto, id_categoria y revisar.
@@ -19,7 +21,7 @@ const norm = t => s(t).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').re
 const esIso = f => /^\d{4}-\d{2}-\d{2}$/.test(s(f));
 export const fechaCl = f => (esIso(f) ? `${f.slice(8, 10)}-${f.slice(5, 7)}-${f.slice(0, 4)}` : s(f));
 
-export const COLUMNAS = ['fecha', 'monto', 'descripcion', 'categoria', 'centro_costo', 'comentario', 'proveedor', 'rut_proveedor', 'tipo_documento', 'numero_documento', 'neto', 'iva', 'exento', 'foto', 'id_categoria', 'revisar'];
+export const COLUMNAS = ['fecha', 'monto', 'descripcion', 'categoria', 'centro_costo', 'comentario', 'proveedor', 'rut_proveedor', 'tipo_documento', 'numero_documento', 'neto', 'iva', 'exento', 'foto', 'id_categoria', 'cuenta_contadora', 'revisar'];
 export const COLUMNAS_AF = ['fecha_pago', 'fecha_documento', 'que_es', 'item', 'proveedor', 'rut_proveedor', 'tipo_documento', 'numero_documento', 'neto', 'iva', 'total', 'centro_costo', 'categoria', 'foto_o_documento'];
 
 export const AREAS = { PAN: 'Panadería', BOL: 'Bollería', PAS: 'Pastelería', CAF: 'Cafetería', ADMIN: 'Administración', B2B: 'Ventas a empresas', 'B2C-BA': 'Tienda Barros Arana', 'B2C-AI': 'Tienda Ainavillo' };
@@ -32,15 +34,33 @@ export const CATEGORIAS = {
   'ARRIENDO': C('Contrato de Arriendo', 12, true), 'PATENTE Y DERECHOS MUNICIPALES': C('Patente Municipal', 28, true), 'TRAMITES Y PERMISOS': OTROS_GIRO,
   'LUZ': C('Boleta de Luz', 15, true), 'AGUA': C('Boleta de Agua', 18, true), 'GAS': C('Boleta de Gas', 21, true), 'INTERNET Y TELEFONIA': C('Boleta de Internet', 24, true),
   'INSUMOS DE ASEO Y OPERACION': OTROS_GIRO, 'UTENSILIOS Y MENAJE': C('Materiales', 77), 'MANTENCION PREVENTIVA': OTROS_GIRO, 'REPARACIONES': OTROS_GIRO,
-  'CONTABILIDAD': C('Servicios Contables', 59, true), 'SOFTWARE Y SUSCRIPCIONES': C('Software', 58, true), 'SEGUROS': OTROS_GIRO, 'MARKETING Y PUBLICIDAD': OTROS_GIRO,
-  'TRANSPORTE Y COMBUSTIBLE': C('Combustible', 34, true), 'COMISIONES DE TARJETA Y MERCADO PAGO': C('Facturas de Transbank', 20), 'ARRIENDO DE POS TRANSBANK': C('Facturas de Transbank', 20, true),
+  'CONTABILIDAD': C('SERVICIOS CONTABLES', 59, true), 'SOFTWARE Y SUSCRIPCIONES': C('Software', 58, true), 'SEGUROS': OTROS_GIRO, 'MARKETING Y PUBLICIDAD': OTROS_GIRO,
+  'TRANSPORTE Y COMBUSTIBLE': C('Combustible', 34, true), 'COMISIONES DE TARJETA Y MERCADO PAGO': C('Facturas de transbank', 20), 'ARRIENDO DE POS TRANSBANK': C('Facturas de transbank', 20, true),
   'BIENESTAR DE LOS TRABAJADORES': C('Alimentación', 73), 'CAPACITACION Y UNIFORMES': OTROS_GIRO, 'COMISIONES BANCARIAS': OTROS_GIRO,
   'CONVENIO TGR': C('Multas o partes', 42), 'MULTAS E INTERESES': C('Multas o partes', 42),
-  'CUOTA DE CREDITO': C('Crédito Bancario', 50), 'CAPITAL DE CREDITO': C('Crédito Bancario', 50), 'INTERESES DE CREDITO': C('Crédito Bancario', 50),
-  'PRESTAMO DEL DUENO DEVOLUCION': C('Crédito Bancario', 50),
-  'EQUIPOS Y MAQUINARIA': C('Compras de activos fijos con factura', 17, true), 'HABILITACION DE LOCALES': C('Compras de activos fijos con factura', 17), 'ACTIVO INTANGIBLE': C('', 0)
+  'CUOTA DE CREDITO': C('Credito Bancario', 50), 'CAPITAL DE CREDITO': C('Credito Bancario', 50), 'INTERESES DE CREDITO': C('Credito Bancario', 50),
+  'PRESTAMO DEL DUENO DEVOLUCION': C('Credito Bancario', 50),
+  'EQUIPOS Y MAQUINARIA': C('Compras de activos fijos con factura', 17, true), 'HABILITACION DE LOCALES': OTROS_GIRO, 'ACTIVO INTANGIBLE': C('', 0)
 };
-export const ACTIVOS = ['EQUIPOS Y MAQUINARIA', 'HABILITACION DE LOCALES', 'ACTIVO INTANGIBLE'];
+// Habilitación de locales es mantención para la contadora, no activo fijo (Emmanuel, 4 dic)
+// Ítem de Fën → cuenta del plan de la contadora (las que se ven en su balance de contable.app, revisado el 4 dic 2026).
+// ok = true: la cuenta calza clara o la dijo Emmanuel. Las demás son sugerencia ("Cuenta por confirmar"). '' = no hay cuenta en su balance.
+const K = (cod, nom, ok = false) => ({ cuenta: cod ? `${cod} - ${nom}` : '', ok });
+const GG = K(405020, 'Gastos Generales');
+export const CUENTAS = {
+  'MATERIA PRIMA': K(404001, 'Costo De Ventas', true), 'PRODUCTOS DE REVENTA': K(404001, 'Costo De Ventas', true), 'PACKAGING': K(404001, 'Costo De Ventas'), 'FLETE DE COMPRA': K(404001, 'Costo De Ventas'),
+  'ARRIENDO': K(405029, 'Arriendos', true), 'PATENTE Y DERECHOS MUNICIPALES': K(405005, 'Patentes', true), 'TRAMITES Y PERMISOS': GG,
+  'LUZ': K(), 'AGUA': K(), 'GAS': K(), 'INTERNET Y TELEFONIA': K(405031, 'Telefonia Y Comunicaciones', true),
+  'INSUMOS DE ASEO Y OPERACION': GG, 'UTENSILIOS Y MENAJE': GG, 'MANTENCION PREVENTIVA': K(404002, 'Gastos Mantención Local'), 'REPARACIONES': K(404002, 'Gastos Mantención Local'),
+  'HABILITACION DE LOCALES': K(404002, 'Gastos Mantención Local', true),
+  'CONTABILIDAD': K(405040, 'Servicios Contables', true), 'SOFTWARE Y SUSCRIPCIONES': GG, 'SEGUROS': GG, 'MARKETING Y PUBLICIDAD': GG,
+  'TRANSPORTE Y COMBUSTIBLE': K(405054, 'Traslados'), 'COMISIONES DE TARJETA Y MERCADO PAGO': K(404012, 'Comisiones Transbank', true), 'ARRIENDO DE POS TRANSBANK': K(404012, 'Comisiones Transbank'),
+  'BIENESTAR DE LOS TRABAJADORES': K(405057, 'Gastos De Alimentacion En Terreno'), 'CAPACITACION Y UNIFORMES': GG, 'COMISIONES BANCARIAS': K(405021, 'Gastos Bancarios', true),
+  'CONVENIO TGR': K(405022, 'Intereses Y Multas'), 'MULTAS E INTERESES': K(405022, 'Intereses Y Multas', true), 'INTERESES DE CREDITO': K(405022, 'Intereses Y Multas'),
+  'CUOTA DE CREDITO': K(), 'CAPITAL DE CREDITO': K(), 'PRESTAMO DEL DUENO DEVOLUCION': K(), 'EQUIPOS Y MAQUINARIA': K(), 'ACTIVO INTANGIBLE': K()
+};
+export const cuentaDe = item => CUENTAS[norm(item)] || K();
+export const ACTIVOS = ['EQUIPOS Y MAQUINARIA', 'ACTIVO INTANGIBLE'];
 // Ítems que no van (sueldos, imposiciones e impuestos: los hace la contadora)
 export const NO_VAN = ['REMUNERACIONES', 'FINIQUITO', 'COTIZACIONES PREVISIONALES', 'MULTAS E INTERESES PREVIRED', 'IVA F29', 'PPM F29', 'OTROS IMPUESTOS F29', 'IMPUESTOS F29',
   'RETENCION BOLETAS DE TERCEROS F29', 'IMPUESTO UNICO TRABAJADORES F29', 'MULTAS E INTERESES F29', 'RETIRO DEL DUENO'];
@@ -51,9 +71,9 @@ export const ORIGEN_FUERA = { sii: 'Facturas del SII (ya están en su registro d
 export function categoriaDe(item, d) {
   const k = norm(item), c = CATEGORIAS[k];
   if (!c) return { cat: OTROS_GIRO.cat, id: OTROS_GIRO.id, ok: false, sinTabla: true };
-  if (k === 'EQUIPOS Y MAQUINARIA' || k === 'HABILITACION DE LOCALES') {
+  if (k === 'EQUIPOS Y MAQUINARIA') {
     const conFactura = d && d.origen === 'sii' && ['33', '34', '46'].includes(s(d.tipo));
-    if (!conFactura) return { cat: 'Compras de activos fijos con boleta', id: 36, ok: false };
+    if (!conFactura) return { cat: 'Compra de Activos Fijo con boleta', id: 36, ok: false };
   }
   if (k === 'TRAMITES Y PERMISOS' && /NOTAR/.test(norm(`${d && d.razon} ${d && (d.detalle || []).map(x => x.descripcion).join(' ')}`))) return { cat: 'Notario', id: 45, ok: false };
   return { ...c };
@@ -108,7 +128,7 @@ export function armar(D, clasifDe, desde, hasta) {
       if (!pt.monto) return;
       if (NO_VAN.includes(norm(pt.item))) { contar('Sueldos, imposiciones e impuestos'); return; }
       const cat = pt.item ? categoriaDe(pt.item, d) : { cat: '', id: '', ok: false };
-      const k = `${cat.cat}|${cat.id}`, g = grupos.get(k) || { cat, monto: 0, items: [], areas: [], mutuo: false };
+      const cu = cuentaDe(pt.item), k = `${cat.cat}|${cat.id}|${cu.cuenta}`, g = grupos.get(k) || { cat, cu, monto: 0, items: [], areas: [], mutuo: false };
       g.monto += pt.monto; if (pt.item && !g.items.includes(pt.item)) g.items.push(pt.item); if (pt.area && !g.areas.includes(pt.area)) g.areas.push(pt.area);
       g.mutuo = g.mutuo || esMutuo(d, pt.item); grupos.set(k, g);
     });
@@ -116,9 +136,10 @@ export function armar(D, clasifDe, desde, hasta) {
     grupos.forEach(g => {
       const cat = g.cat, item = g.items[0] || '';
       const com = [textoPago(p), g.mutuo ? 'Préstamo del dueño a la empresa (contrato de mutuo), crédito Fondo Esperanza' : '', s(p.nota)].filter(Boolean).join(' · ');
-      const rev = !item ? 'Sin clasificar en Fën' : cat.sinTabla ? `Ítem "${item}" sin categoría en la tabla` : !cat.id ? 'Sin categoría que calce' : !cat.ok ? 'Categoría por confirmar' : '';
+      const rev = !item ? 'Sin clasificar en Fën' : [cat.sinTabla ? `Ítem "${item}" sin categoría en la tabla` : !cat.id ? 'Sin categoría que calce' : !cat.ok ? 'Categoría por confirmar' : '',
+        !g.cu.cuenta ? 'Sin cuenta en su balance' : !g.cu.ok ? 'Cuenta por confirmar' : ''].filter(Boolean).join(' · ');
       gastos.push([fechaCl(p.fecha), g.monto, descripcion(d, varias ? { item: g.items.join(' y ') } : null), cat.cat, g.areas.length === 1 ? (AREAS[g.areas[0]] || g.areas[0]) : '', com, s(d.razon), s(d.rut), tipoDoc(d), s(d.folio),
-        '', '', '', (d.foto && d.foto.url) || '', cat.id || '', rev]);
+        '', '', '', (d.foto && d.foto.url) || '', cat.id || '', g.cu.cuenta, rev]);
     });
   });
   // Activos fijos: todos los documentos con un ítem de activo (también los del SII), por la fecha del primer pago (o la del documento)
@@ -135,9 +156,11 @@ export function armar(D, clasifDe, desde, hasta) {
       areas.length === 1 ? (AREAS[areas[0]] || areas[0]) : '', categoriaDe(partesAF[0].item, d).cat, (d.foto && d.foto.url) || (d.origen === 'sii' ? 'En el registro de compras del SII' : '')]);
   });
   activos.sort((a, b) => s(a[0] || a[1]).split('-').reverse().join('').localeCompare(s(b[0] || b[1]).split('-').reverse().join('')));
-  return { gastos, activos, fuera, sinClasificar, revisar: gastos.filter(r => r[15]).length };
+  return { gastos, activos, fuera, sinClasificar, revisar: gastos.filter(r => r[16]).length };
 }
 
+// v0.142.0: el resumen no muestra sueldos, Previred ni F29 (pedido por Emmanuel el 4 dic)
+const OCULTOS = [ORIGEN_FUERA.liquidacion, ORIGEN_FUERA.previred, ORIGEN_FUERA.f29, 'Sueldos, imposiciones e impuestos'];
 // El libro: hojas { nombre, columnas, filas } (respaldo.libro las pasa a SheetJS)
 export function libro(r, desde, hasta, { vacia = false } = {}) {
   const total = r.gastos.reduce((a, f) => a + f[1], 0);
@@ -145,10 +168,10 @@ export function libro(r, desde, hasta, { vacia = false } = {}) {
   const resumen = [
     ['Período', `${fechaCl(desde)} al ${fechaCl(hasta)}`], ['Fecha de cada fila', 'La del pago'], ['Gastos fuera del SII', `${r.gastos.length} filas · $${total.toLocaleString('es-CL')}`],
     ['Filas por revisar', String(r.revisar)], ['Activos fijos', `${r.activos.length} filas`], ['', ''], ['Total por categoría', ''],
-    ...Object.entries(porCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v]), ['', ''], ['No incluido', ''],
-    ...Object.entries(r.fuera).map(([k, v]) => [k, `${v} ${v === 1 ? 'pago' : 'pagos'}`]),
+    ...Object.entries(porCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v]), ['', ''], ['No incluido', 'Facturas del SII, sueldos, Previred, F29, boletas de terceros y retiros del dueño'],
+    ...Object.entries(r.fuera).filter(([k]) => !OCULTOS.includes(k)).map(([k, v]) => [k, `${v} ${v === 1 ? 'pago' : 'pagos'}`]),
     ...(r.sinClasificar.length ? [['', ''], ['Pagos sin clasificar en Fën', `${r.sinClasificar.length}: van con categoría vacía`]] : []),
-    ['', ''], ['Notas', 'La columna "revisar" marca las categorías que la contadora todavía no confirma. "foto" es el enlace a la boleta en Drive.']
+    ['', ''], ['Notas', 'cuenta_contadora es la cuenta de su plan (la del balance de contable.app). La columna "revisar" marca categorías y cuentas por confirmar. "foto" es el enlace a la boleta en Drive.']
   ];
   const hojas = [{ nombre: 'Gastos', columnas: COLUMNAS, filas: r.gastos }, { nombre: 'Activos fijos', columnas: COLUMNAS_AF, filas: r.activos }, { nombre: 'Resumen', columnas: ['', ''], filas: resumen }];
   if (vacia) hojas.push({ nombre: 'Para completar a mano', columnas: COLUMNAS, filas: [] });
