@@ -17,9 +17,9 @@
 import {
   auth, db, collection, doc, getDoc, getDocs, updateDoc, setDoc, increment,
   query, where, Timestamp, runTransaction, getAggregateFromServer, sum, count
-} from './firebase.js?v=0.142.1';
-import * as AR from './areas.js?v=0.142.1';
-import { armarResumen } from './resumen-caja.js?v=0.142.1';   // v0.117.0: el mismo archivo que usa la caja v2.9.0
+} from './firebase.js?v=0.142.2';
+import * as AR from './areas.js?v=0.142.2';
+import { armarResumen } from './resumen-caja.js?v=0.142.2';   // v0.117.0: el mismo archivo que usa la caja v2.9.0
 
 const F = window.FEN_SIS;
 const correo = () => (auth.currentUser && auth.currentUser.email) || '';
@@ -129,6 +129,10 @@ export async function leerCierres() {
     // v0.75.1: los cierres ya no van a la planilla; solo los que quedaron sin resumen (resumenPendiente)
     sinResumen: lista(recientes).filter(c => c.estado === 'cerrada' && c.resumenPendiente === true)
       .sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '')),
+    // v0.142.2 · Cerradas sin arqueo: la caja quedó cerrada pero sin su evaluación (por ejemplo, el cierre automático que se
+    // disparaba tarde y cerraba la caja recién abierta, 5 dic 2026). Se les agrega el arqueo desde aquí.
+    sinArqueo: (() => { const conEval = new Set(lista(evals).map(e => e.cajaId)); return lista(recientes).filter(c => c.estado === 'cerrada' && !conEval.has(c.id) && !c.arqueoDescartado)
+      .sort((a, b) => (a.fecha || '').localeCompare(b.fecha || '')); })(),
     evaluaciones: lista(evals).sort((a, b) => ((b.cierre && b.cierre.toMillis && b.cierre.toMillis()) || 0) - ((a.cierre && a.cierre.toMillis && a.cierre.toMillis()) || 0))
   };
 }
@@ -164,7 +168,8 @@ export async function minutosDesdeUltimaVenta(cajaId) {
 // v0.75.1: con o sin arqueo, queda el resumen del cierre (ya no la planilla ni el correo de descuadre por Apps Script).
 // La caja y su evaluación se escriben juntas en una transacción: si alguien la cerró
 // recién (desde la caja u otro equipo), no se crea un segundo cierre.
-export async function cerrarCajaAnterior(cajaId, montos, nota) {
+// v0.142.2: { yaCerrada: true } agrega el arqueo a una caja que quedó cerrada sin él (no cambia su estado ni su hora de cierre)
+export async function cerrarCajaAnterior(cajaId, montos, nota, { yaCerrada = false } = {}) {
   const cajaRef = doc(db, 'cajas', cajaId);
   const evalRef = doc(db, 'evaluacion_caja', 'cierre-' + cajaId);
   let cajaData, evaluacion;
@@ -172,10 +177,16 @@ export async function cerrarCajaAnterior(cajaId, montos, nota) {
     const sn = await tx.get(cajaRef);
     if (!sn.exists()) throw new Error('La caja ya no existe');
     cajaData = sn.data();
-    if (cajaData.estado !== 'abierta') throw new Error('Esa caja ya estaba cerrada');
+    if (yaCerrada) {
+      if (cajaData.estado !== 'cerrada') throw new Error('Esa caja sigue abierta: ciérrela desde la caja.');
+      if ((await tx.get(evalRef)).exists()) throw new Error('Esa caja ya tiene su arqueo.');
+    } else if (cajaData.estado !== 'abierta') throw new Error('Esa caja ya estaba cerrada');
     const ahora = Timestamp.now();
     const base = { cajaId, sucursal: cajaData.sucursal || '', usuario: cajaData.usuario || '', fecha: cajaData.fecha || '',
-      nVentas: cajaData.nVentas || 0, montoInicial: ent(cajaData.montoInicial), apertura: cajaData.apertura || null, cierre: ahora, cerradoPor: correo(), cerradoDesde: 'Sistema Fën' };
+      nVentas: cajaData.nVentas || 0, montoInicial: ent(cajaData.montoInicial), apertura: cajaData.apertura || null,
+      cierre: yaCerrada && cajaData.cierre ? cajaData.cierre : ahora, cerradoPor: correo(),
+      cerradoDesde: yaCerrada ? (cajaData.cierreAutomatico ? 'Sistema Fën (arqueo agregado; la caja se había cerrado automáticamente)' : 'Sistema Fën (arqueo agregado después)') : 'Sistema Fën',
+      ...(yaCerrada ? { arqueoAgregado: ahora } : {}) };
     const extraCaja = {};
     if (montos) {
       const a = calcularArqueo(cajaData, montos);
@@ -198,9 +209,10 @@ export async function cerrarCajaAnterior(cajaId, montos, nota) {
       const t = cajaData.totales || {};
       evaluacion = { ...base, sistEfectivo: ent(t.efectivo), sistDebito: ent(t.debito), sistCredito: ent(t.credito), sistTransfer: ent(t.transferencia), sistTotal: ent(cajaData.totalVentas), sinArqueo: true };
     }
-    tx.update(cajaRef, { estado: 'cerrada', cierre: ahora, ...extraCaja });
+    if (yaCerrada) { if (Object.keys(extraCaja).length) tx.update(cajaRef, extraCaja); }
+    else tx.update(cajaRef, { estado: 'cerrada', cierre: ahora, ...extraCaja });
     tx.set(evalRef, evaluacion);
-    Object.assign(cajaData, { estado: 'cerrada', cierre: ahora, ...extraCaja });
+    Object.assign(cajaData, yaCerrada ? extraCaja : { estado: 'cerrada', cierre: ahora, ...extraCaja });
   });
   // La diferencia y su nota quedan en la evaluación (Hoy la muestra); el resumen, con la misma lectura de la caja.
   return resumenCierre(cajaId, cajaData);

@@ -3,10 +3,10 @@
 //  Todo en config/tiposLeche de fen-ventas (el mismo documento que la caja ya lee al abrirse: la caja no lee nada nuevo).
 //  Armar "cafés con leche" usa las recetas y los productos de la caja que Sistema Fën ya tiene en memoria.
 // ═══════════════════════════════════════════════
-import { auth } from './firebase.js?v=0.142.1';
-import { productos, olvidarProductos } from './caja.js?v=0.142.1';
-import * as Ajustes from './ajustes.js?v=0.142.1';
-import * as CM from './cafe-caja-modelo.js?v=0.142.1';
+import { auth } from './firebase.js?v=0.142.2';
+import { productos, olvidarProductos } from './caja.js?v=0.142.2';
+import * as Ajustes from './ajustes.js?v=0.142.2';
+import * as CM from './cafe-caja-modelo.js?v=0.142.2';
 
 const correo = () => (auth.currentUser && auth.currentUser.email) || '';
 
@@ -15,7 +15,7 @@ export async function leer() { return Ajustes.leerUno('tiposLeche'); }
 
 // Arma y guarda la lista de cafés con leche. recetas: las de la memoria (Producción). → { conLeche: [{id,nombre,receta}], sinReceta: [nombres] }
 export async function actualizarConLeche({ recetas = null, releerProductos = false } = {}) {
-  if (!recetas) { const P = await import('./produccion.js?v=0.142.1'); recetas = await P.recetasCatalogo(); }
+  if (!recetas) { const P = await import('./produccion.js?v=0.142.2'); recetas = await P.recetasCatalogo(); }
   if (releerProductos) olvidarProductos();
   const ps = await productos();
   const con = CM.cafesConLeche(ps, recetas), sin = CM.cafesSinReceta(ps, recetas);
