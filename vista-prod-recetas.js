@@ -7,8 +7,8 @@
 //  Lecturas: las recetas y los costos salen de la memoria compartida (Hoy, Producción, Finanzas); las versiones, al pedirlas.
 //  H = ayudas de app.js: { esc, info, icono, registrar, mensajeError, hace, dialogo }
 // ═══════════════════════════════════════════════
-import * as P from './produccion.js?v=0.142.0';
-import * as RV from './recetas-ver-modelo.js?v=0.142.0';
+import * as P from './produccion.js?v=0.142.1';
+import * as RV from './recetas-ver-modelo.js?v=0.142.1';
 
 const S = { area: 'todas', tipo: 'todas', q: '', archivadas: false, recetas: null, costos: null, costosErr: '', err: '', vers: {}, comparar: {} };
 const $ = id => document.getElementById(id);
@@ -23,7 +23,7 @@ const TXT_RECETAS = 'Las recetas aprobadas de la base de Cocina (la maestra), so
 export async function pintar(el, H, { sub = '' } = {}) {
   el.innerHTML = '<section class="tarjeta"><div class="vacio" style="border:0" role="status">Abriendo las recetas…</div></section>';
   try {
-    const [recetas, costos] = await Promise.all([P.recetasCatalogo(), import('./finanzas.js?v=0.142.0').then(F => F.costosRecetas()).catch(e => { S.costosErr = (e && e.message) || ''; return null; })]);
+    const [recetas, costos] = await Promise.all([P.recetasCatalogo(), import('./finanzas.js?v=0.142.1').then(F => F.costosRecetas()).catch(e => { S.costosErr = (e && e.message) || ''; return null; })]);
     S.recetas = recetas; S.costos = costos; S.err = '';
   } catch (e) { S.err = (e && e.message) || H.mensajeError(e); }
   if (!/^#produccion\/recetas/.test(location.hash)) return;
@@ -145,7 +145,7 @@ function pintarDetalle(el, id, H) {
 async function pintarSyrupCaja(r, H) {
   const caja = $('rv-syrup-caja'); if (!caja) return;
   let CC, CM, d;
-  try { [CC, CM] = await Promise.all([import('./cafe-caja.js?v=0.142.0'), import('./cafe-caja-modelo.js?v=0.142.0')]); d = await CC.leer(); }
+  try { [CC, CM] = await Promise.all([import('./cafe-caja.js?v=0.142.1'), import('./cafe-caja-modelo.js?v=0.142.1')]); d = await CC.leer(); }
   catch (e) { caja.innerHTML = `<p class="error" role="alert">No se pudo leer la configuración de la caja (${H.esc((e && e.message) || H.mensajeError(e))}).</p>`; return; }
   if (!$('rv-syrup-caja')) return;
   const on = CM.ofrecido(d.syrups, r.id), precio = Number(d.precioSyrup) || 0;

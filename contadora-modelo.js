@@ -5,15 +5,15 @@
 //    notaría, cargos internacionales, gastos sin documento y las cuotas de créditos (también las del Fondo Esperanza: préstamo del
 //    dueño, respaldado por el contrato de mutuo y el comprobante de pago).
 //  · La fecha es la del PAGO. Un documento pagado en dos veces sale en dos filas.
-//  · La categoría es la de contable.app (tabla del doc "Fën · Clasificación de gastos para contable.app", 1 nov). Las que la
-//    contadora todavía no confirma salen marcadas en la columna "revisar".
+//  · La categoría es la de contable.app (tabla del doc "Fën · Clasificación de gastos para contable.app", 1 nov), y al lado la cuenta
+//    del plan de la contadora. Sin columna "revisar" (pedido de Emmanuel, 4 dic): las dudas se cuentan aparte.
 //  · No van: facturas del SII (ella ya las tiene), sueldos, Previred, F29 y boletas de terceros (las hace o las tiene ella),
 //    retiros del dueño (no son gasto).
 //  · Habilitación de locales (materiales, arreglos) va como gasto, no como activo: va en "Otros gastos del giro" de contable.app
 //    y en la cuenta 404002 "Gastos Mantención Local" de la contadora (dato de Emmanuel, 4 dic). El resto de los nombres, tal cual de la plantilla de contable.app.
 //  · Los activos fijos van además en una hoja aparte, TODOS (también los con factura), para que ella sepa qué registrar como activo.
-//  · Sin reparto por área: una fila por pago y categoría (centro_costo solo si todo el pago es de un área).
-//  Columnas de la hoja "Gastos": las de su plantilla (plantilla_gastos.xlsx), en su orden, y al final foto, id_categoria y revisar.
+//  · Sin reparto por área: una fila por pago, categoría y cuenta.
+//  Columnas de la hoja "Gastos": las de su plantilla (plantilla_gastos.xlsx) sin centro_costo (pedido de Emmanuel, 4 dic), y al final foto, id_categoria y cuenta_contadora.
 // ═══════════════════════════════════════════════
 const s = v => String(v == null ? '' : v).trim();
 const entero = v => { const x = Math.round(Number(v)); return isFinite(x) ? x : 0; };
@@ -21,8 +21,8 @@ const norm = t => s(t).toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').re
 const esIso = f => /^\d{4}-\d{2}-\d{2}$/.test(s(f));
 export const fechaCl = f => (esIso(f) ? `${f.slice(8, 10)}-${f.slice(5, 7)}-${f.slice(0, 4)}` : s(f));
 
-export const COLUMNAS = ['fecha', 'monto', 'descripcion', 'categoria', 'centro_costo', 'comentario', 'proveedor', 'rut_proveedor', 'tipo_documento', 'numero_documento', 'neto', 'iva', 'exento', 'foto', 'id_categoria', 'cuenta_contadora', 'revisar'];
-export const COLUMNAS_AF = ['fecha_pago', 'fecha_documento', 'que_es', 'item', 'proveedor', 'rut_proveedor', 'tipo_documento', 'numero_documento', 'neto', 'iva', 'total', 'centro_costo', 'categoria', 'foto_o_documento'];
+export const COLUMNAS = ['fecha', 'monto', 'descripcion', 'categoria', 'comentario', 'proveedor', 'rut_proveedor', 'tipo_documento', 'numero_documento', 'neto', 'iva', 'exento', 'foto', 'id_categoria', 'cuenta_contadora'];
+export const COLUMNAS_AF = ['fecha_pago', 'fecha_documento', 'que_es', 'item', 'proveedor', 'rut_proveedor', 'tipo_documento', 'numero_documento', 'neto', 'iva', 'total', 'categoria', 'foto_o_documento'];
 
 export const AREAS = { PAN: 'Panadería', BOL: 'Bollería', PAS: 'Pastelería', CAF: 'Cafetería', ADMIN: 'Administración', B2B: 'Ventas a empresas', 'B2C-BA': 'Tienda Barros Arana', 'B2C-AI': 'Tienda Ainavillo' };
 
@@ -114,6 +114,7 @@ export function armar(D, clasifDe, desde, hasta) {
   const pagos = (D.pagos || []).filter(p => p.estado !== 'deshecho');
   const enRango = f => esIso(f) && f >= desde && f <= hasta;
   const gastos = [], fuera = {}, sinClasificar = [], primerPago = {};
+  let porRevisar = 0;
   pagos.forEach(p => { const f = s(p.fecha); if (esIso(f) && (!primerPago[p.docId] || f < primerPago[p.docId])) primerPago[p.docId] = f; });
   const contar = m => { fuera[m] = (fuera[m] || 0) + 1; };
   pagos.filter(p => enRango(p.fecha)).sort((a, b) => s(a.fecha).localeCompare(s(b.fecha))).forEach(p => {
@@ -138,8 +139,9 @@ export function armar(D, clasifDe, desde, hasta) {
       const com = [textoPago(p), g.mutuo ? 'Préstamo del dueño a la empresa (contrato de mutuo), crédito Fondo Esperanza' : '', s(p.nota)].filter(Boolean).join(' · ');
       const rev = !item ? 'Sin clasificar en Fën' : [cat.sinTabla ? `Ítem "${item}" sin categoría en la tabla` : !cat.id ? 'Sin categoría que calce' : !cat.ok ? 'Categoría por confirmar' : '',
         !g.cu.cuenta ? 'Sin cuenta en su balance' : !g.cu.ok ? 'Cuenta por confirmar' : ''].filter(Boolean).join(' · ');
-      gastos.push([fechaCl(p.fecha), g.monto, descripcion(d, varias ? { item: g.items.join(' y ') } : null), cat.cat, g.areas.length === 1 ? (AREAS[g.areas[0]] || g.areas[0]) : '', com, s(d.razon), s(d.rut), tipoDoc(d), s(d.folio),
-        '', '', '', (d.foto && d.foto.url) || '', cat.id || '', g.cu.cuenta, rev]);
+      gastos.push([fechaCl(p.fecha), g.monto, descripcion(d, varias ? { item: g.items.join(' y ') } : null), cat.cat, com, s(d.razon), s(d.rut), tipoDoc(d), s(d.folio),
+        '', '', '', (d.foto && d.foto.url) || '', cat.id || '', g.cu.cuenta]);
+      if (rev) porRevisar += 1;
     });
   });
   // Activos fijos: todos los documentos con un ítem de activo (también los del SII), por la fecha del primer pago (o la del documento)
@@ -153,10 +155,10 @@ export function armar(D, clasifDe, desde, hasta) {
     const neto = partesAF.reduce((t, pt) => t + entero(pt.monto), 0), areas = [...new Set(partesAF.map(pt => pt.area).filter(Boolean))];
     const iva = d.origen === 'sii' && entero(d.neto) ? Math.round(entero(d.iva) * neto / entero(d.neto)) : 0, item = [...new Set(partesAF.map(pt => s(pt.item)))].join(' y ');
     activos.push([primerPago[d.id] ? fechaCl(primerPago[d.id]) : '', fechaCl(d.fecha), det, item, s(d.razon), s(d.rut), s(d.tipoTexto), s(d.folio), neto, iva, neto + iva,
-      areas.length === 1 ? (AREAS[areas[0]] || areas[0]) : '', categoriaDe(partesAF[0].item, d).cat, (d.foto && d.foto.url) || (d.origen === 'sii' ? 'En el registro de compras del SII' : '')]);
+      categoriaDe(partesAF[0].item, d).cat, (d.foto && d.foto.url) || (d.origen === 'sii' ? 'En el registro de compras del SII' : '')]);
   });
   activos.sort((a, b) => s(a[0] || a[1]).split('-').reverse().join('').localeCompare(s(b[0] || b[1]).split('-').reverse().join('')));
-  return { gastos, activos, fuera, sinClasificar, revisar: gastos.filter(r => r[16]).length };
+  return { gastos, activos, fuera, sinClasificar, revisar: porRevisar };
 }
 
 // v0.142.0: el resumen no muestra sueldos, Previred ni F29 (pedido por Emmanuel el 4 dic)
@@ -167,11 +169,11 @@ export function libro(r, desde, hasta, { vacia = false } = {}) {
   const porCat = {}; r.gastos.forEach(f => { const k = f[3] || '(sin categoría)'; porCat[k] = (porCat[k] || 0) + f[1]; });
   const resumen = [
     ['Período', `${fechaCl(desde)} al ${fechaCl(hasta)}`], ['Fecha de cada fila', 'La del pago'], ['Gastos fuera del SII', `${r.gastos.length} filas · $${total.toLocaleString('es-CL')}`],
-    ['Filas por revisar', String(r.revisar)], ['Activos fijos', `${r.activos.length} filas`], ['', ''], ['Total por categoría', ''],
+    ['Activos fijos', `${r.activos.length} filas`], ['', ''], ['Total por categoría', ''],
     ...Object.entries(porCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v]), ['', ''], ['No incluido', 'Facturas del SII, sueldos, Previred, F29, boletas de terceros y retiros del dueño'],
     ...Object.entries(r.fuera).filter(([k]) => !OCULTOS.includes(k)).map(([k, v]) => [k, `${v} ${v === 1 ? 'pago' : 'pagos'}`]),
     ...(r.sinClasificar.length ? [['', ''], ['Pagos sin clasificar en Fën', `${r.sinClasificar.length}: van con categoría vacía`]] : []),
-    ['', ''], ['Notas', 'cuenta_contadora es la cuenta de su plan (la del balance de contable.app). La columna "revisar" marca categorías y cuentas por confirmar. "foto" es el enlace a la boleta en Drive.']
+    ['', ''], ['Notas', 'cuenta_contadora es la cuenta de su plan (la del balance de contable.app). "foto" es el enlace a la boleta en Drive.']
   ];
   const hojas = [{ nombre: 'Gastos', columnas: COLUMNAS, filas: r.gastos }, { nombre: 'Activos fijos', columnas: COLUMNAS_AF, filas: r.activos }, { nombre: 'Resumen', columnas: ['', ''], filas: resumen }];
   if (vacia) hojas.push({ nombre: 'Para completar a mano', columnas: COLUMNAS, filas: [] });
