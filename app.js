@@ -9,63 +9,63 @@ import {
   EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail,
   collection, doc, addDoc, getDoc, getDocs, updateDoc,
   query, where, orderBy, limit, onSnapshot, Timestamp, serverTimestamp
-} from './firebase.js?v=0.142.2';
-import { normalizarDecimal } from './finanzas-costos.js?v=0.142.2';   // v0.112.0: las casillas de números con coma
-import * as Caja from './caja.js?v=0.142.2';
-import * as Stock from './stock.js?v=0.142.2';
-import * as Ajustes from './ajustes.js?v=0.142.2';
-import * as Apps from './apps.js?v=0.142.2';
-import * as Agenda from './agenda.js?v=0.142.2';
-import * as Gastos from './gastos.js?v=0.142.2';
-import * as G3 from './gastos-g3.js?v=0.142.2';
-import * as G3D from './gastos-g3d.js?v=0.142.2';
-import * as GBanco from './gastos-banco.js?v=0.142.2';
-import * as TE from './tef-enviadas.js?v=0.142.2';   // v0.64.0: transferencias enviadas
-import * as PV from './proveedores.js?v=0.142.2';    // v0.64.0: proveedores de los cargos
-import * as CB from './gastos-cartola.js?v=0.142.2';
-import * as CP from './cartolas-periodo.js?v=0.142.2';   // v0.127.2: cartolas por período  // v0.64.0: período del abono, Previred y origen del cargo
-import * as AB from './gastos-abono.js?v=0.142.2';
-import * as AR from './areas.js?v=0.142.2';   // v0.69.1: una sola lista de áreas (con REVENTA)
-import { resumenAnalisis, vistaGasto } from './gastos-g2.js?v=0.142.2';
-import * as Sii from './sii.js?v=0.142.2';
-import * as GSii from './gastos-sii.js?v=0.142.2';
-import * as SP from './sii-pendientes.js?v=0.142.2';   // v0.66.0: documentos por clasificar y pagos sin banco
-const SPF = () => import('./sii-pendientes-fs.js?v=0.142.2');
-import * as Previred from './previred.js?v=0.142.2';
-import * as B2b from './b2b.js?v=0.142.2';
-import * as Cartola from './cartola.js?v=0.142.2';
-import * as RD from './registro-detalle.js?v=0.142.2';   // v0.67.7: "Ver el registro" (B2B y Gastos)
-import * as BJ from './bandeja.js?v=0.142.2';   // v0.68.0: Conciliación como bandeja (estado, propuesta en una línea, Buscar en Gastos)
-import * as RC from './reglas-conc.js?v=0.142.2';   // v0.69.0: Reglas de conciliación (las maneja el dueño)
-import * as PT from './puntaje.js?v=0.142.2';       // v0.69.0: el puntaje explicado de cada propuesta
-import * as PM from './pagos-mixtos.js?v=0.142.2';  // v0.69.2: pagos mixtos (un documento pagado en partes)
-import * as CR from './conc-resumen.js?v=0.142.2';  // v0.69.3: Finanzas → Resumen del mes (de la memoria)
-import * as BO from './boletas.js?v=0.142.2';      // v0.70.0: boletas de luz y agua, cuentas recurrentes y por pagar
-import * as SiiFactura from './sii-factura.js?v=0.142.2';
-import * as FacturasB2b from './facturas-b2b.js?v=0.142.2';   // v0.113.0: el PDF de la factura en Drive y "Ver factura"
-import * as PdfOrden from './pdf-orden.js?v=0.142.2';
-import * as Prod from './produccion.js?v=0.142.2';
-import * as SH from './solicitudes-hoy.js?v=0.142.2';
-import * as Mem from './fs-memoria.js?v=0.142.2';   // v0.63.3: memoria de lo leído en fen-produccion, fen-b2b y la caja
-import * as FSG from './fs-cuota.js?v=0.142.2';   // v0.63.2: sin Firebase (fs-gastos.js se carga recién al usar Gastos)
+} from './firebase.js?v=0.143.0';
+import { normalizarDecimal } from './finanzas-costos.js?v=0.143.0';   // v0.112.0: las casillas de números con coma
+import * as Caja from './caja.js?v=0.143.0';
+import * as Stock from './stock.js?v=0.143.0';
+import * as Ajustes from './ajustes.js?v=0.143.0';
+import * as Apps from './apps.js?v=0.143.0';
+import * as Agenda from './agenda.js?v=0.143.0';
+import * as Gastos from './gastos.js?v=0.143.0';
+import * as G3 from './gastos-g3.js?v=0.143.0';
+import * as G3D from './gastos-g3d.js?v=0.143.0';
+import * as GBanco from './gastos-banco.js?v=0.143.0';
+import * as TE from './tef-enviadas.js?v=0.143.0';   // v0.64.0: transferencias enviadas
+import * as PV from './proveedores.js?v=0.143.0';    // v0.64.0: proveedores de los cargos
+import * as CB from './gastos-cartola.js?v=0.143.0';
+import * as CP from './cartolas-periodo.js?v=0.143.0';   // v0.127.2: cartolas por período  // v0.64.0: período del abono, Previred y origen del cargo
+import * as AB from './gastos-abono.js?v=0.143.0';
+import * as AR from './areas.js?v=0.143.0';   // v0.69.1: una sola lista de áreas (con REVENTA)
+import { resumenAnalisis, vistaGasto } from './gastos-g2.js?v=0.143.0';
+import * as Sii from './sii.js?v=0.143.0';
+import * as GSii from './gastos-sii.js?v=0.143.0';
+import * as SP from './sii-pendientes.js?v=0.143.0';   // v0.66.0: documentos por clasificar y pagos sin banco
+const SPF = () => import('./sii-pendientes-fs.js?v=0.143.0');
+import * as Previred from './previred.js?v=0.143.0';
+import * as B2b from './b2b.js?v=0.143.0';
+import * as Cartola from './cartola.js?v=0.143.0';
+import * as RD from './registro-detalle.js?v=0.143.0';   // v0.67.7: "Ver el registro" (B2B y Gastos)
+import * as BJ from './bandeja.js?v=0.143.0';   // v0.68.0: Conciliación como bandeja (estado, propuesta en una línea, Buscar en Gastos)
+import * as RC from './reglas-conc.js?v=0.143.0';   // v0.69.0: Reglas de conciliación (las maneja el dueño)
+import * as PT from './puntaje.js?v=0.143.0';       // v0.69.0: el puntaje explicado de cada propuesta
+import * as PM from './pagos-mixtos.js?v=0.143.0';  // v0.69.2: pagos mixtos (un documento pagado en partes)
+import * as CR from './conc-resumen.js?v=0.143.0';  // v0.69.3: Finanzas → Resumen del mes (de la memoria)
+import * as BO from './boletas.js?v=0.143.0';      // v0.70.0: boletas de luz y agua, cuentas recurrentes y por pagar
+import * as SiiFactura from './sii-factura.js?v=0.143.0';
+import * as FacturasB2b from './facturas-b2b.js?v=0.143.0';   // v0.113.0: el PDF de la factura en Drive y "Ver factura"
+import * as PdfOrden from './pdf-orden.js?v=0.143.0';
+import * as Prod from './produccion.js?v=0.143.0';
+import * as SH from './solicitudes-hoy.js?v=0.143.0';
+import * as Mem from './fs-memoria.js?v=0.143.0';   // v0.63.3: memoria de lo leído en fen-produccion, fen-b2b y la caja
+import * as FSG from './fs-cuota.js?v=0.143.0';   // v0.63.2: sin Firebase (fs-gastos.js se carga recién al usar Gastos)
 import * as ProdK from './cocina/consumo.js?v=0.17.12';
-import * as VistaProd from './vista-produccion.js?v=0.142.2';
-import { usoEstimado, NOMBRES as NOMBRES_B2B, COLECCIONES as COLS_B2B, planPreciosPorId, precioEsDe, productoDePrecio } from './b2b-modelo.js?v=0.142.2';
-import * as RespM from './respaldo-modelo.js?v=0.142.2';   // v0.73.0: recordatorio del respaldo mensual en la Agenda (puro)
-import * as RT from './rutas.js?v=0.142.2';   // v0.78.0: Gastos, etapa A (las pantallas de Conciliación en Gastos, B2B y Finanzas)
-import * as BU from './bandeja-gastos-modelo.js?v=0.142.2';
-import * as EFM from './efectivo-modelo.js?v=0.142.2';
-import * as TT from './transf-tienda.js?v=0.142.2';   // v0.125.1: ventas de la tienda por transferencia (puro)   // v0.123.0: depósitos de Efectivo en la conciliación (puro)   // v0.79.0: Gastos, etapa B (la Bandeja única: un ítem por gasto, con su ruta)
+import * as VistaProd from './vista-produccion.js?v=0.143.0';
+import { usoEstimado, NOMBRES as NOMBRES_B2B, COLECCIONES as COLS_B2B, planPreciosPorId, precioEsDe, productoDePrecio } from './b2b-modelo.js?v=0.143.0';
+import * as RespM from './respaldo-modelo.js?v=0.143.0';   // v0.73.0: recordatorio del respaldo mensual en la Agenda (puro)
+import * as RT from './rutas.js?v=0.143.0';   // v0.78.0: Gastos, etapa A (las pantallas de Conciliación en Gastos, B2B y Finanzas)
+import * as BU from './bandeja-gastos-modelo.js?v=0.143.0';
+import * as EFM from './efectivo-modelo.js?v=0.143.0';
+import * as TT from './transf-tienda.js?v=0.143.0';   // v0.125.1: ventas de la tienda por transferencia (puro)   // v0.123.0: depósitos de Efectivo en la conciliación (puro)   // v0.79.0: Gastos, etapa B (la Bandeja única: un ítem por gasto, con su ruta)
 
 const F = window.FEN_SIS;
 // v0.43.0 · Base nueva de Gastos (fen-gastos): se carga recién al usarla, así un problema ahí nunca frena el resto
-const vistaGastosBase = () => import('./vista-gastos-base.js?v=0.142.2');
+const vistaGastosBase = () => import('./vista-gastos-base.js?v=0.143.0');
 // v0.56.0 · Finanzas (F1 paso 1): se carga recién al abrirla
-const vistaFinanzas = () => import('./vista-finanzas.js?v=0.142.2');
+const vistaFinanzas = () => import('./vista-finanzas.js?v=0.143.0');
 // v0.72.0 · Catálogo (Etapa 0, "Qué está vivo"): se carga recién al abrirlo
-const vistaCatalogo = () => import('./vista-catalogo.js?v=0.142.2');
+const vistaCatalogo = () => import('./vista-catalogo.js?v=0.143.0');
 async function salirGastosBase() {
-  try { if (!localStorage.getItem('fen_sistema_gastos_cfg')) return; await (await import('./gastos-base.js?v=0.142.2')).salir(); } catch (e) {}
+  try { if (!localStorage.getItem('fen_sistema_gastos_cfg')) return; await (await import('./gastos-base.js?v=0.143.0')).salir(); } catch (e) {}
 }
 const $ = id => document.getElementById(id);
 // Claves en este navegador (empiezan con fen_sistema: "Sincronizar" de Producción las respeta)
@@ -94,7 +94,7 @@ function releerVentasDeMes(fecha) {
   const mes = String(fecha || '').slice(0, 7);
   if (!/^\d{4}-\d{2}$/.test(mes) || mes >= Caja.diaLocal().slice(0, 7)) return;
   B2b.olvidarAnalisisB2b();
-  import('./finanzas.js?v=0.142.2').then(F => F.ventasParaReleer(mes)).catch(e => console.warn('B2B: no se pudo avisar a Finanzas', e));
+  import('./finanzas.js?v=0.143.0').then(F => F.ventasParaReleer(mes)).catch(e => console.warn('B2B: no se pudo avisar a Finanzas', e));
 }
 const mesNombre = m => { const [y, mm] = String(m).split('-'); return `${MESES_LARGOS[Number(mm) - 1] || mm} ${y}`; };   // v0.112.0: "octubre 2026"
 const aFecha = t => (t && typeof t.toDate === 'function') ? t.toDate() : (t instanceof Date ? t : null);
@@ -320,7 +320,7 @@ $('form-entrar').addEventListener('submit', async ev => {
     // v0.31.0: lo mismo con la base nueva de Producción
     Prod.leerConfig().then(cfg => cfg && Prod.entrar(clave, estado.duracion === 'sesion')).catch(() => {});
     // v0.124.13: y con la base nueva de Gastos (en un equipo nuevo había que entrar aparte en Gastos → Configuración → Base nueva)
-    import('./gastos-base.js?v=0.142.2').then(G => G.leerConfig().then(cfg => cfg && G.entrar(clave))).catch(() => {});
+    import('./gastos-base.js?v=0.143.0').then(G => G.leerConfig().then(cfg => cfg && G.entrar(clave))).catch(() => {});
     $('clave').value = '';
     estado.equipo = { nombre };
     registrar('Autorizó un equipo', `${nombre} · ${nombreDuracion(estado.duracion)}`);
@@ -427,7 +427,7 @@ function pintarMenus() {
   const apps = F.APPS.map(a =>
     `<a class="nav-item" href="${esc(a.url)}" target="_blank" rel="noopener">${icono(a.icono)}<span>${esc(a.nombre)}</span><span class="fuera">${icono('fuera', 14)}</span><span class="sr">(se abre en otra pestaña)</span></a>`).join('');
   $('menu-lateral').innerHTML = `
-    <div class="marca"><img class="logo" src="logo-fen.png?v=0.142.2" alt="Fën"><span>Sistema de administración</span></div>
+    <div class="marca"><img class="logo" src="logo-fen.png?v=0.143.0" alt="Fën"><span>Sistema de administración</span></div>
     ${SECCIONES.map(([v, ic, nom]) => `<a class="nav-item" href="#${v}" data-vista="${v}">${icono(ic)}${nom}</a>`).join('')}
     <div class="grupo">Abren la app actual</div>
     ${apps}
@@ -457,7 +457,7 @@ function irA(v) {
   });
   if (v === 'hoy') pintarHoy();
   if (v === 'caja') pintarCaja(subVista());
-  if (v === 'efectivo') import('./vista-efectivo.js?v=0.142.2').then(m => m.pintarEfectivo($('v-efectivo'), subVista(), { esc, info, icono, registrar, mensajeError, pesos, dialogo }))   // v0.118.0
+  if (v === 'efectivo') import('./vista-efectivo.js?v=0.143.0').then(m => m.pintarEfectivo($('v-efectivo'), subVista(), { esc, info, icono, registrar, mensajeError, pesos, dialogo }))   // v0.118.0
     .catch(e => { $('v-efectivo').innerHTML = `<div class="cabecera"><div><h1 id="t-efectivo">Efectivo</h1></div></div><section class="tarjeta"><p class="error">No se pudo abrir Efectivo (${esc(e.message || e)}). Revisa la conexión y recarga.</p></section>`; });
   if (v === 'seguridad') pintarSeguridad();
   if (v === 'ajustes') pintarAjustes(subVista());
@@ -665,15 +665,15 @@ async function pintarHoy() {
     // v0.142.1: foto o PDF (boletas escaneadas). Sin 'capture': el celular ofrece cámara, fotos o archivos
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,application/pdf,.pdf'; inp.style.display = 'none';
     inp.addEventListener('change', async () => { const f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
-      try { if (!vistaGN) vistaGN = await import('./vista-gn.js?v=0.142.2'); vistaGN.dlgBoleta({ esc, info, icono, registrar, mensajeError, pesos, diaTexto, dialogo }, f); }
+      try { if (!vistaGN) vistaGN = await import('./vista-gn.js?v=0.143.0'); vistaGN.dlgBoleta({ esc, info, icono, registrar, mensajeError, pesos, diaTexto, dialogo }, f); }
       catch (e) { const d = dialogo(`<div class="form-dialogo"><h2>Anotar boleta</h2><p class="error">No se pudo abrir Gastos (${esc(e.message || String(e))}).</p><div class="botones"><button type="button" class="btn" data-c>Cerrar</button></div></div>`); d.querySelector('[data-c]').onclick = () => d.close(); } });
     document.body.appendChild(inp); inp.click();
   });
   // v0.128.0 · Plata de Fën: el último cálculo de este equipo (no lee nada; se calcula en Finanzas → Plata hoy)
-  import('./vista-plata.js?v=0.142.2').then(V => { const x = $('pl-hoy'); if (x) x.innerHTML = V.tarjetaHoyHtml(esc); }).catch(() => {});
+  import('./vista-plata.js?v=0.143.0').then(V => { const x = $('pl-hoy'); if (x) x.innerHTML = V.tarjetaHoyHtml(esc); }).catch(() => {});
   // v0.127.0 · Mi ritmo (Etapa 6): el bloque que toca ahora, con sus tareas (lee config/miRitmo y el resumen de Gastos)
-  (GN_ACTIVO() ? import('./gn-fs.js?v=0.142.2').then(F => F.resumenHoy()).catch(() => null) : Promise.resolve(null))
-    .then(G => import('./vista-ritmo.js?v=0.142.2').then(V => V.pintar($('mi-ritmo'), { esc, info, dialogo, registrar, mensajeError, correo: () => (auth.currentUser && auth.currentUser.email) || '' }, G)))
+  (GN_ACTIVO() ? import('./gn-fs.js?v=0.143.0').then(F => F.resumenHoy()).catch(() => null) : Promise.resolve(null))
+    .then(G => import('./vista-ritmo.js?v=0.143.0').then(V => V.pintar($('mi-ritmo'), { esc, info, dialogo, registrar, mensajeError, correo: () => (auth.currentUser && auth.currentUser.email) || '' }, G)))
     .catch(() => { const x = $('mi-ritmo'); if (x) x.innerHTML = '<div class="vacio">Mi ritmo no se pudo cargar.</div>'; });
   const q = (col, ...w) => getDocs(query(collection(db, col), ...w));
   // v0.75.1: los cierres ya no se copian a la planilla (caja v2.3.0): Hoy ya no lee las cajas de 60 días ni muestra "Cierre sin pasar
@@ -727,7 +727,7 @@ async function pintarHoy() {
   if (!el.dataset.ptOk) { el.dataset.ptOk = '1'; el.addEventListener('click', ev => {
     const b = ev.target.closest && ev.target.closest('[data-point-rev]'); if (!b) return;
     const c = hoyPt.cobros.get(b.dataset.pointRev); if (!c) return;
-    import('./point-revision.js?v=0.142.2').then(PR => PR.dialogoRevisar(c, { esc, pesos, dialogo, registrar, mensajeError }, () => hoyPt.quitar(c.referencia)));
+    import('./point-revision.js?v=0.143.0').then(PR => PR.dialogoRevisar(c, { esc, pesos, dialogo, registrar, mensajeError }, () => hoyPt.quitar(c.referencia)));
   }); }
   const estados = { gastos: { estado: 'leyendo' }, b2b: { estado: 'leyendo' }, produccion: { estado: 'leyendo' } };
   const pintarLista = () => {
@@ -805,14 +805,14 @@ async function pintarHoy() {
     pintarLista();
   }).catch(() => {});
   // v0.57.0 · Finanzas: precios de la última compra del SII por confirmar (cambian más de ±40 %)
-  import('./finanzas.js?v=0.142.2').then(F => F.porConfirmarParaHoy()).then(l => {
+  import('./finanzas.js?v=0.143.0').then(F => F.porConfirmarParaHoy()).then(l => {
     if (!l || !l.length) return;
     pend.push({ orden: 3.2, color: 'amarillo', icono: 'finanzas', chip: 'Revisar', url: '#finanzas/costos/compras', origen: 'Finanzas', titulo: `Precios por confirmar (${l.length})`,
       detalle: `${l.slice(0, 3).join(', ')}${l.length > 3 ? '…' : ''} · cambian más de ±40 % con la última compra del SII` });
     pintarLista();
   }).catch(() => {});
   // v0.58.0 · Finanzas: productos cuyo costo directo subió más del % de aviso contra el mes anterior (se marcan "Visto" en Productos)
-  import('./finanzas.js?v=0.142.2').then(F => F.alzasParaHoy()).then(x => {
+  import('./finanzas.js?v=0.143.0').then(F => F.alzasParaHoy()).then(x => {
     if (!x || !x.lista.length) return;
     const l = x.lista, p = v => `+${String(v).replace('.', ',')} %`;
     pend.push({ orden: 3.25, color: 'rojo', icono: 'finanzas', chip: 'Ver', url: '#finanzas/costos/productos/alzas', origen: 'Finanzas', titulo: `Subió el costo de ${l.length} ${l.length === 1 ? 'producto' : 'productos'}`,
@@ -820,7 +820,7 @@ async function pintarHoy() {
     pintarLista();
   }).catch(() => {});
   // v0.80.1 · Catálogo: productos que se venden con la receta pendiente (sin costo ni margen hasta unirlos con su receta)
-  import('./finanzas.js?v=0.142.2').then(F => F.recetaPendienteParaHoy()).then(l => {
+  import('./finanzas.js?v=0.143.0').then(F => F.recetaPendienteParaHoy()).then(l => {
     if (!l || !l.length) return;
     pend.push({ orden: 3.3, color: 'amarillo', icono: 'libro', chip: 'Unir', url: '#catalogo/productos/falta-receta', origen: 'Catálogo', titulo: `${l.length} ${l.length === 1 ? 'producto del catálogo' : 'productos del catálogo'} sin receta`,
       detalle: `${l.slice(0, 3).join(', ')}${l.length > 3 ? '…' : ''} · se venden sin costo hasta unirlos con su receta` });
@@ -855,7 +855,7 @@ async function pintarHoy() {
     pintarLista();
   }).catch(() => {});
   // v0.100.0 · Gastos nuevo en Hoy: lo vencido, lo de esta semana y la Bandeja (del resumen que se guarda al abrir Gastos: una lectura)
-  if (GN_ACTIVO()) import('./gn-fs.js?v=0.142.2').then(F => F.resumenHoy()).then(R => {
+  if (GN_ACTIVO()) import('./gn-fs.js?v=0.143.0').then(F => F.resumenHoy()).then(R => {
     if (!R) return;
     const hoyD = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' }), en7 = new Date(Date.now() + 7 * 864e5).toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
     const ab = (R.abiertos || []).filter(x => !x.a), venc = ab.filter(x => x.f < hoyD), sem = ab.filter(x => x.f >= hoyD && x.f <= en7), tot = l => l.reduce((t, x) => t + x.m, 0);
@@ -871,9 +871,9 @@ async function pintarHoy() {
   // v0.123.0 · Cobros del Point pagados sin venta: los cobros recientes del servidor de cobros (una vez; 5 minutos en memoria) contra las ventas
   hoyPt.cobros = new Map();
   hoyPt.quitar = ref => { const i = pend.findIndex(p => p.boton && p.boton.valor === ref); if (i >= 0) pend.splice(i, 1); hoyPt.cobros.delete(ref); pintarLista(); };
-  import('./point-revision.js?v=0.142.2').then(PR => PR.paraHoy()).then(l => {
+  import('./point-revision.js?v=0.143.0').then(PR => PR.paraHoy()).then(l => {
     if (!l || !l.length || !$('lista-pend')) return;
-    import('./point-revision.js?v=0.142.2').then(PR => { l.forEach(c => { hoyPt.cobros.set(c.referencia, c); pend.push(PR.pendiente(c, pesos)); }); pintarLista(); });
+    import('./point-revision.js?v=0.143.0').then(PR => { l.forEach(c => { hoyPt.cobros.set(c.referencia, c); pend.push(PR.pendiente(c, pesos)); }); pintarLista(); });
   }).catch(e => console.warn('Hoy: sin los cobros del Point', e));
   const urls = await Apps.leerConexiones();
   // v0.90.0: con el Gastos nuevo, el Gastos anterior ya no avisa en Hoy (ni gasta lecturas)
@@ -921,7 +921,7 @@ const partesDia = d => { const [y, m, dd] = d.split('-').map(Number); return new
 // Pagos de Gastos de esta semana (llegan con el resumen de Gastos: hasta 5, los más próximos)
 // v0.73.0 · Respaldo mensual: el día 1 de cada mes "Bajar respaldo de <mes anterior>" (hecho si ya se bajó; config/respaldo, 1 lectura cada 6 horas)
 let respHechos = null;
-const cargarRespHechos = () => import('./respaldo.js?v=0.142.2').then(R => R.hechos()).then(h => { respHechos = h || {}; return respHechos; }).catch(() => { respHechos = respHechos || {}; return respHechos; });
+const cargarRespHechos = () => import('./respaldo.js?v=0.143.0').then(R => R.hechos()).then(h => { respHechos = h || {}; return respHechos; }).catch(() => { respHechos = respHechos || {}; return respHechos; });
 const itemsRespaldo = (desde, hasta) => RespM.itemsAgenda(desde, hasta, respHechos || {});
 function itemsAuto(estados, desde, hasta) {
   const g = estados && estados.gastos;
@@ -995,7 +995,7 @@ async function pintarAgendaMes() {
   // v0.49.0: con Gastos en la base nueva, solo los vencimientos que existen (sin proyectar las obligaciones) y los
   // recordatorios "Subir boleta" (se calculan de los vencimientos que esperan su boleta). Con la planilla, como antes.
   // v0.100.0 · Con el Gastos nuevo, lo que vence (del resumen que se guarda al abrir Gastos)
-  const gnAgenda = !GN_ACTIVO() ? Promise.resolve([]) : import('./gn-fs.js?v=0.142.2').then(F => F.resumenHoy()).then(R => (R && R.abiertos || []).filter(x => x.f >= desde && x.f <= hasta)
+  const gnAgenda = !GN_ACTIVO() ? Promise.resolve([]) : import('./gn-fs.js?v=0.143.0').then(F => F.resumenHoy()).then(R => (R && R.abiertos || []).filter(x => x.f >= desde && x.f <= hasta)
     .map(x => ({ auto: true, cat: 'pago', tipo: 'fen', fecha: x.f, hora: '', titulo: `Pago de ${x.q}`, origen: `Desde Gastos${x.t ? ' · ' + x.t : ''}`, monto: x.m, pagado: false, vencido: x.f < hoy }))
     .concat((R && R.contratos || []).filter(c => c.f >= desde && c.f <= hasta).map(c => ({ auto: true, cat: 'contrato', tipo: 'fen', url: '#gastos/equipo', fecha: c.f, hora: '', titulo: `Vence el plazo fijo de ${c.q}`, origen: 'Desde la ficha del trabajador', monto: 0, pagado: false, vencido: c.f < hoy })))).catch(() => []);
   const autoPromesa0 = enMemoria ? Promise.resolve(enMemoria) : agFiltro() === 'personal' ? Promise.resolve([]) : Promise.all([
@@ -1248,21 +1248,21 @@ let fuenteGastosLeida = false;
 function cargarFuenteGastos() {
   if (fuenteGastosLeida) return;
   fuenteGastosLeida = true;
-  import('./gastos-base.js?v=0.142.2').then(GB => GB.cargarFuente()).then(f => {
+  import('./gastos-base.js?v=0.143.0').then(GB => GB.cargarFuente()).then(f => {
     if (!f || f.sinConexion) { fuenteGastosLeida = false; return; }
-    if (f.fuente === 'base') return import('./gastos-planilla.js?v=0.142.2').then(GP => GP.revisar());
+    if (f.fuente === 'base') return import('./gastos-planilla.js?v=0.143.0').then(GP => GP.revisar());
   }).catch(() => { fuenteGastosLeida = false; });
 }
 // ═══ v0.90.0 · Gastos nuevo (desde cero): vista-gn.js. El Gastos anterior queda fuera de la vista (sus datos no se borran) ═══
 let vistaGN = null;
 async function pintarGastosNuevo() {
   const el = $('v-gastos');
-  try { if (!vistaGN) vistaGN = await import('./vista-gn.js?v=0.142.2'); }
+  try { if (!vistaGN) vistaGN = await import('./vista-gn.js?v=0.143.0'); }
   catch (e) { el.innerHTML = `<div class="cabecera"><div><h1 id="t-gastos">Gastos</h1></div></div><section class="tarjeta"><p class="error">No se pudo abrir Gastos (${esc(e.message || e)}). Revise la conexión y recargue.</p></section>`; return; }
   // v0.124.13 · En un equipo sin sesión en la base de Gastos (fen-gastos), se muestra la pantalla para entrar con la contraseña
   // (Configuración → Base nueva ya no tenía pestaña con el Gastos nuevo). También por la dirección #gastos/config/base.
   if (RT.subGastos(location.hash) === 'base') { pintarGastos('base'); return; }
-  try { const cx = await (await import('./gastos-base.js?v=0.142.2')).conexion(); if (cx.estado !== 'ok') { location.hash = '#gastos/config/base'; return; } } catch (e) { /* sin conexión: Gastos muestra su propio aviso */ }
+  try { const cx = await (await import('./gastos-base.js?v=0.143.0')).conexion(); if (cx.estado !== 'ok') { location.hash = '#gastos/config/base'; return; } } catch (e) { /* sin conexión: Gastos muestra su propio aviso */ }
   const cargarXLSX = async () => { await cargarScriptExterno('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js', () => window.XLSX); return window.XLSX; };
   vistaGN.pintar(el, subVista(), { esc, info, icono, registrar, mensajeError, pesos, diaTexto, cargarXLSX, B2b, Cartola, dialogo });
 }
@@ -3151,7 +3151,7 @@ async function pintarObligaciones(el, sub, d) {
 async function pintarClasificar(el, sub, d) {
   if (d.fuente !== 'base') { el.innerHTML = cabGastos(sub) + '<section class="tarjeta"><p class="ayuda">Clasificar cuentas recurrentes se usa cuando Gastos trabaje con la base nueva (después del cambio). Con la planilla, las cuentas recurrentes no tienen tipo.</p><p><a href="#gastos/config/cuentas">Volver a Cuentas recurrentes</a></p></section>'; return; }
   el.innerHTML = cabGastos(sub) + '<section class="tarjeta" aria-labelledby="t-clasif" id="clasif-cont"></section>';
-  (await import('./vista-gastos-clasificar.js?v=0.142.2')).pintar($('clasif-cont'), { esc, info, registrar, mensajeError, pesos, fecha: fechaIso });
+  (await import('./vista-gastos-clasificar.js?v=0.143.0')).pintar($('clasif-cont'), { esc, info, registrar, mensajeError, pesos, fecha: fechaIso });
 }
 
 // v0.70.0 · En el formulario de la cuenta: si es de boleta (luz o agua), su empresa, local y reparto en %
@@ -4330,7 +4330,7 @@ async function informeSinCargo(M) {
   d.classList.add('dialogo-ancho', 'isc-dlg');
   d.querySelector('#isc-cerrar').addEventListener('click', () => d.close());
   try {
-    const RS = await import('./revision-sin-cargo-modelo.js?v=0.142.2');
+    const RS = await import('./revision-sin-cargo-modelo.js?v=0.143.0');
     const R = RS.revisar({ items: M.items, cargos: (D && (D.todosCargos || D.cargos)) || [], registrados: (D && D.registrados) || [], ligados: (D && D.ligados) || {}, cartolas: (D && D.cartolas) || [], hoy: Caja.diaLocal() });
     const meses = Object.entries(R.porMes).sort().map(([m, k]) => `${MESES_LARGOS[Number(m.slice(5, 7)) - 1] || m}: ${k}`).join(' · ');
     const linea = r => {
@@ -4358,7 +4358,7 @@ async function informeSinCargo(M) {
       const ok = d.querySelector(`[data-isc-ok="${CSS.escape(r.key)}"]`), fila = b.closest('.isc-fila');
       fila.querySelectorAll('button').forEach(x => { x.disabled = true; });
       try {
-        await (await import('./gastos-fs.js?v=0.142.2')).anularRepetido(ids, motivo);
+        await (await import('./gastos-fs.js?v=0.143.0')).anularRepetido(ids, motivo);
         registrar('Gastos: anuló un gasto repetido', `${desc(otro || r)} · ${motivo}`);
         if (ok) ok.textContent = `Anulado ${otro ? 'el otro' : 'este'}: queda en Gastos anulados (no se borra).`; fila.classList.add("isc-hecho"); huboCambio = true;
       } catch (e) { if (ok) { ok.className = 'error isc-ok'; ok.textContent = e.message || mensajeError(e); } fila.querySelectorAll('button').forEach(x => { x.disabled = false; }); }
@@ -4439,7 +4439,7 @@ function dialogoNoEmpresa(key) {
     const modo = d.querySelector('input[name="ne-modo"]:checked').value, nota = d.querySelector('#ne-nota').value;
     b.disabled = true; b.textContent = 'Guardando…';
     try {
-      await (await import('./gastos-fs.js?v=0.142.2')).noEsDeLaEmpresa(D0.x.gastos, modo, nota);
+      await (await import('./gastos-fs.js?v=0.143.0')).noEsDeLaEmpresa(D0.x.gastos, modo, nota);
       registrar(modo === 'retiro' ? 'Gastos: pasó un gasto a retiro del dueño' : 'Gastos: anuló un gasto que no es de la empresa', `${D0.nombre} · ${pesos(D0.x.total)}${nota ? ' · ' + nota : ''}`);
       d.close(); bu.sel = ''; bu.err = '';
       bu.msg = modo === 'retiro' ? `Listo: ${esc(D0.nombre)} quedó como Retiro del dueño (fuera del resultado). Si salió por el banco o Mercado Pago, cálzalo con su cargo; si fue en efectivo, dilo con "¿Cómo se pagó?".` : `Listo: ${esc(D0.nombre)} se anuló (no era de la empresa). Queda en Gastos anulados.`;
@@ -5013,7 +5013,7 @@ function conectarResumenConc(el) {
     resConc.contando = false; refrescarResumenConc();
   });
   const ic = R0.querySelector('[data-res-cierre]');
-  if (ic) ic.addEventListener('click', async ev => { ev.preventDefault(); const m = ic.dataset.resCierre; try { (await import('./vista-finanzas-eerr.js?v=0.142.2')).elegirMes(m); } catch (e) {} location.hash = '#finanzas/resultados/cierre'; });
+  if (ic) ic.addEventListener('click', async ev => { ev.preventDefault(); const m = ic.dataset.resCierre; try { (await import('./vista-finanzas-eerr.js?v=0.143.0')).elegirMes(m); } catch (e) {} location.hash = '#finanzas/resultados/cierre'; });
 }
 // La bandeja filtrada por el mes del resumen: "Solo octubre" con su X
 const filtroMesBjHtml = st => (st.bjMes ? `<button type="button" class="bj-filtro bj-f-mes" data-bj-mes-quitar aria-pressed="true" title="Mostrar todos los meses"><span>Solo ${esc(CR.mesCorto(st.bjMes))}</span>${icono('anular', 14)}</button>` : '');
@@ -6659,10 +6659,15 @@ function pintarB2bBase(el, sub, cx) {
   });
 }
 
+// v0.143.0 · Estado de cada orden según los abonos que dicen qué órdenes pagaron (memo por lista de abonos)
+let ppoMemo = { ab: null, v: null };
+function ppoB2b() { const ab = (b2b.datos && b2b.datos.abonos) || []; if (ppoMemo.ab !== ab) ppoMemo = { ab, v: B2b.pagosPorOrden(ab) }; return ppoMemo.v; }
+function chipEstadoOrden(o) { const x = B2b.estadoOrden(o, ppoB2b());
+  return `<span class="chip ${x.estado === 'PAGADO' ? 'c-verde' : x.porOrden ? 'c-amarillo' : 'c-gris'}">${esc(x.estado)}${x.porOrden && x.estado === 'PAGADO' && x.fecha ? ' ' + esc(diaTexto(x.fecha)) : ''}</span>`; }
 function filaOrdenB2b(o) {
   const chips = [o.quitadoEnPlanilla ? '<span class="chip c-gris">Quitada de la planilla</span>' : '', o.archivada ? '<span class="chip c-gris">Archivada</span>' : '',
     o.folio ? `<span class="chip c-azul">Folio ${esc(o.folio)}</span>` : '<span class="chip c-gris">Sin folio</span>',
-    `<span class="chip ${/PAGADO/.test(o.estadoPago) ? 'c-verde' : 'c-gris'}">${esc(o.estadoPago || 'PENDIENTE')}</span>`,
+    chipEstadoOrden(o),
     (o.revisar || []).length ? '<span class="chip c-rojo">Revisar</span>' : ''].join('');
   return `<details class="fila-orden-b2b"><summary class="fila-caja"><div class="txt"><b>N° ${esc(o.n)} · ${esc(o.cliente || '—')}</b><span>${esc(diaTexto(o.fecha))} ${esc((o.fecha || '').slice(0, 4))} · ${pesos(o.total)} · ${(o.lineas || []).length} ${(o.lineas || []).length === 1 ? 'línea' : 'líneas'}</span></div><div class="acciones">${chips}</div></summary>
     <div style="padding:4px 0 12px">
@@ -7089,7 +7094,7 @@ function pintarB2bAdmin(el, sub) {
     try { x = await B2b.pagarOrden(o.n, r); registrar('Orden B2B pagada en efectivo', `N° ${o.n} · ${o.cliente} · ${pesos(x.monto)} · ${x.fecha}`); B2b.pasarAPlanilla().catch(() => {}); }
     catch (e) { alert(errorB2b(e)); return; }
     try {
-      const EFS = await import('./efectivo-fs.js?v=0.142.2');
+      const EFS = await import('./efectivo-fs.js?v=0.143.0');
       const id = await EFS.crearPorRecibirB2B({ folio: '', orden: x.n, cliente: x.cliente, monto: x.monto, dia: x.fecha, nota: x.cobro ? 'Cobró ' + x.cobro : '' });
       await B2b.anotarPorRecibirOrden(x.n, id).catch(e => console.warn('B2B: no se anotó el id por recibir', e));
       registrar('Efectivo B2B por recibir', `Orden N° ${x.n} · ${pesos(x.monto)}`);
@@ -7106,7 +7111,7 @@ function pintarB2bAdmin(el, sub) {
     try { p = await B2b.quitarPagoOrden(o.n, motivo); registrar('Quitó el pago de una orden B2B', `N° ${o.n} · ${motivo}`); B2b.pasarAPlanilla().catch(() => {}); }
     catch (e) { alert(errorB2b(e)); return; }
     if (p && p.porRecibirId) {
-      try { const EFS = await import('./efectivo-fs.js?v=0.142.2'); await EFS.anularPorRecibir(p.porRecibirId, `Se quitó el pago de la orden N° ${o.n}: ${motivo}`); }
+      try { const EFS = await import('./efectivo-fs.js?v=0.143.0'); await EFS.anularPorRecibir(p.porRecibirId, `Se quitó el pago de la orden N° ${o.n}: ${motivo}`); }
       catch (e) { alert(`Se quitó el pago de la orden N° ${o.n}, pero el efectivo ya se había recibido en la caja de administración (o no se pudo anular: ${mensajeError(e)}). Si la plata no llegó, anótelo en Efectivo → Salida → Otro.`); }
     }
   }));
@@ -7117,7 +7122,7 @@ function pintarB2bAdmin(el, sub) {
     const mesO = String(o.fecha || '').slice(0, 7), pasado = /^\d{4}-\d{2}$/.test(mesO) && mesO < Caja.diaLocal().slice(0, 7);
     if (b.disabled) return; b.disabled = true;   // v0.112.0: mientras revisa el mes en Finanzas (un segundo toque no abre dos diálogos)
     let F = null, cerradoFin = false;
-    try { F = pasado ? await import('./finanzas.js?v=0.142.2').catch(e => { console.warn('B2B: sin Finanzas para revisar el mes', e); return null; }) : null; cerradoFin = F ? await F.mesCerradoFin(mesO) : false; }
+    try { F = pasado ? await import('./finanzas.js?v=0.143.0').catch(e => { console.warn('B2B: sin Finanzas para revisar el mes', e); return null; }) : null; cerradoFin = F ? await F.mesCerradoFin(mesO) : false; }
     finally { b.disabled = false; }
     const motivo = await pedirMotivo(`Anular orden N° ${o.n}`, `<p class="ayuda"><b>${esc(o.cliente)}</b> · ${esc(diaTexto(o.fecha))} · ${pesos(o.total)}</p>
       ${cerradoFin ? `<p class="aviso" id="anular-mes-cerrado">${esc(mesNombre(mesO))} ya está cerrado en Finanzas: el mes no cambia; la diferencia entra como ajuste en el primer mes abierto.</p>` : ''}
@@ -7152,7 +7157,7 @@ function pintarB2bCobranza(el, sub) {
   const conCli = new Set([...cob.cobrar, ...cob.esperando, ...cob.alDia].flatMap(g => g.folios.concat(g.alDia).map(f => String(f.folio))));
   const sueltos = Object.keys(porFolio).filter(f => !conCli.has(String(f)) && B2b.totalFolio(porFolio[f]).total - (abonadoFolio[f] || 0) > 0);
   // v0.25.0: folios en PARCIAL que con el total de la factura ya están pagados (les faltaba el redondeo)
-  const cerrables = Object.keys(porFolio).filter(f => { const t = B2b.totalFolio(porFolio[f]), ab = abonadoFolio[f] || 0; return ab > 0 && ab >= t.total && t.suma - ab <= 3; });
+  const cerrables = Object.keys(porFolio).filter(f => { const t = B2b.totalFolio(porFolio[f]), ab = abonadoFolio[f] || 0; return ab > 0 && t.total - ab <= B2b.REDONDEO_MAX && t.suma - ab <= B2b.REDONDEO_MAX; });   // v0.143.0: también si al pago le faltaron $1 a $5
   const favCli = B2b.saldosAFavor(d.favor || []);
   const toca = conf && conf.importado ? B2b.tocaConciliar(conf) : null, nMov = (d.movimientos || []).length;
   const fecha = f => f ? esc(diaTexto(f)) : '—';
@@ -7161,7 +7166,7 @@ function pintarB2bCobranza(el, sub) {
   const ultimaTxt = g => { const u = g.ultima; return u ? `${TIPO_GESTION[u.tipo] || u.tipo}${u.tono ? ' (tono ' + u.tono + ')' : ''} el ${fecha(u.fecha)}` : 'Sin gestiones'; };
   const filaFolio = f => `<div class="fila-caja fila-cobro" data-monto="${Math.round(f.saldo)} ${Math.round(f.total)}"><div class="txt"><b>Folio ${esc(f.folio)} · ${pesos(f.saldo)}${f.abonado ? ` <span class="chip c-amarillo chip-chico">Parcial</span>` : ''}</b>
       <span>Factura del ${fecha(f.fecha)}${f.vence && f.vence !== f.fecha ? ` · vencía el ${fecha(f.vence)}` : ''}${f.enCobranza ? (f.atraso ? ` · <b>${f.atraso} ${f.atraso === 1 ? 'día' : 'días'} de atraso</b>` : '') : ` · entra a cobranza el ${fecha(f.cobrarDesde)}`} · N° ${f.ordenes.join(', ')}</span>
-      ${(f.detalle || []).some(o => o.pagadaEl) ? `<small class="fechas-cobro">Pagadas: ${f.detalle.filter(o => o.pagadaEl).map(o => `N° ${o.n}${o.pagadaEl !== '—' ? ' (' + esc(diaTexto(o.pagadaEl)) + ')' : ''}`).join(', ')} · faltan: ${f.detalle.filter(o => !o.pagadaEl).map(o => 'N° ' + o.n).join(', ') || '—'}</small>` : f.abonado ? `<small class="fechas-cobro">Abonado ${pesos(f.abonado)} de ${pesos(f.total)}</small>` : ''}
+      ${(f.detalle || []).some(o => o.pagadaEl) ? `<small class="fechas-cobro">${(() => { const fl = f.detalle.filter(o => !o.pagadaEl); return fl.length ? `Falta${fl.length === 1 ? ' la orden' : 'n las órdenes'} ${fl.map(o => `N° ${o.n} (${pesos(o.total)})`).join(', ')}` : 'Faltan: —'; })()} · <span class="chip c-azul chip-chico">${f.detalle.filter(o => o.pagadaEl).length} de ${f.detalle.length} pagadas</span> · pagadas: ${f.detalle.filter(o => o.pagadaEl).map(o => `N° ${o.n}${o.pagadaEl !== '—' ? ' (' + esc(diaTexto(o.pagadaEl)) + ')' : ''}`).join(', ')}</small>` : f.abonado ? `<small class="fechas-cobro">Abonado ${pesos(f.abonado)} de ${pesos(f.total)}</small>` : ''}
       ${f.ajuste ? `<small class="fechas-cobro">Factura ${pesos(f.total)}${f.fuente === 'sii' ? ' (del SII)' : ''} · órdenes ${pesos(f.suma)} · ajuste de redondeo del IVA ${f.ajuste > 0 ? '+' : '−'}${pesos(Math.abs(f.ajuste))}</small>` : ''}</div>
     <div class="acciones"><button type="button" class="btn-sec btn-chico" data-ver-fact="${esc(f.folio)}">Ver factura</button><button type="button" class="btn-sec btn-chico" data-abono="${esc(f.folio)}">Abono</button><button type="button" class="btn-sec btn-chico" data-pago="${esc(f.folio)}">Pagado</button>${f.enCobranza ? `<button type="button" class="btn-link btn-chico" data-cob-perdida="${esc(f.folio)}" data-saldo="${Math.round(f.saldo)}" data-cli="${esc(f.cliente || '')}">Dar por perdida</button>` : ''}</div></div>`;
   const tarjeta = g => {
@@ -7197,8 +7202,8 @@ function pintarB2bCobranza(el, sub) {
       <div class="buscar-b2b"><input type="search" data-cob-buscar value="${esc(b2bCob.buscar)}" placeholder="Cliente o folio · $ para buscar montos" aria-label="Buscar cliente, folio o monto"><p class="ayuda msg-monto" role="status" aria-live="polite"></p></div>
       <div class="cob-filtro" id="cob-filtro" role="status" hidden><span></span><button type="button" class="btn-sec btn-chico" data-cob-quitar-filtro>Quitar el filtro</button></div>
       ${b2bCob.msg ? `<p class="ayuda" role="status">${esc(b2bCob.msg)}</p>` : ''}${d.cobranzaError ? `<p class="error">No se pudieron leer las gestiones: falta publicar las reglas de fen-b2b v1.6.0 (ver README). Los folios sí se ven.</p>` : ''}</section>
-    ${cerrables.length ? `<section class="tarjeta" aria-labelledby="t-cob-red"><h2 id="t-cob-red">Pagados por el total de la factura ${info('Pagados por el total de la factura', 'Estos folios quedaron "parcial" porque se comparaba lo abonado con la suma de las órdenes. Con el total de la factura (el IVA calculado una vez, como el SII) ya están pagados: les faltaba $1 a $3 de redondeo.\nAl cerrarlos quedan PAGADO con la fecha del último abono y la nota "Ajuste de redondeo de la factura". No se crea ningún abono.')}</h2>
-      ${cerrables.map(f => { const t = B2b.totalFolio(porFolio[f]); return `<div class="fila-caja"><div class="txt"><b>Folio ${esc(f)} · ${esc(porFolio[f][0].cliente)}</b><span>Factura ${pesos(t.total)} · abonado ${pesos(abonadoFolio[f] || 0)} · órdenes ${pesos(t.suma)}</span></div><div class="acciones"><button type="button" class="btn-sec btn-chico" data-cob-redondeo="${esc(f)}">Cerrar por redondeo</button></div></div>`; }).join('')}</section>` : ''}
+    ${cerrables.length ? `<section class="tarjeta" aria-labelledby="t-cob-red"><h2 id="t-cob-red">Pagados por el total de la factura ${info('Pagados por el total de la factura', 'Estos folios quedaron "parcial" porque se comparaba lo abonado con la suma de las órdenes. Con el total de la factura (el IVA calculado una vez, como el SII) ya están pagados: les faltaba $1 a $3 de redondeo. También aparecen los folios a los que el cliente les pagó $1 a $5 menos (v0.143.0).\nAl cerrarlos quedan PAGADO con la fecha del último abono y la nota "Ajuste de redondeo de la factura". No se crea ningún abono.')}</h2>
+      ${cerrables.map(f => { const t = B2b.totalFolio(porFolio[f]); return `<div class="fila-caja"><div class="txt"><b>Folio ${esc(f)} · ${esc(porFolio[f][0].cliente)}</b><span>Factura ${pesos(t.total)} · abonado ${pesos(abonadoFolio[f] || 0)} · órdenes ${pesos(t.suma)}${t.total > (abonadoFolio[f] || 0) ? ` · <b>faltan ${pesos(t.total - (abonadoFolio[f] || 0))}</b>` : ''}</span></div><div class="acciones"><button type="button" class="btn-sec btn-chico" data-cob-redondeo="${esc(f)}">Cerrar por redondeo</button></div></div>`; }).join('')}</section>` : ''}
     <section class="tarjeta" aria-labelledby="t-cob-1"><h2 id="t-cob-1">En cobranza <span class="chip c-rojo">${cob.cobrar.length}</span></h2>
       ${cob.cobrar.map(tarjeta).join('') || '<div class="vacio" style="border:0">Nadie en cobranza.</div>'}</section>
     ${cob.esperando.length ? `<section class="tarjeta" aria-labelledby="t-cob-2"><h2 id="t-cob-2">Esperando ${info('Esperando', 'Clientes con un compromiso de pago (vuelven a la lista ese día) o que dicen que ya pagaron (vuelven si la cartola revisada llega a ese día y el pago no está).')}</h2>${cob.esperando.map(tarjeta).join('')}</section>` : ''}
@@ -7327,7 +7332,7 @@ function pintarB2bCobranza(el, sub) {
 async function efectivoB2bPorRecibir(folio, cliente, monto, fecha, medio) {
   if (!/^efectivo/i.test(String(medio || '')) || !(monto > 0)) return;
   try {
-    const EFS = await import('./efectivo-fs.js?v=0.142.2');
+    const EFS = await import('./efectivo-fs.js?v=0.143.0');
     const ref = String(medio).replace(/^efectivo\s*·?\s*/i, '');
     const dia = /^\d{4}-\d{2}-\d{2}$/.test(fecha || '') ? fecha : Caja.diaLocal();
     await EFS.crearPorRecibirB2B({ folio, cliente, monto: Math.round(monto), dia, nota: ref });
@@ -7353,7 +7358,7 @@ function dialogoSobre(folio, cliente, monto, dia, ref) {   // v0.124.6: ref = "o
   // v0.139.0 · Etiqueta de 80 × 50 mm para la impresora térmica (Compartir → Print Label). El módulo y el logo se cargan al abrir,
   // así el Compartir sale dentro del toque (el iPhone lo exige).
   let Et = null;
-  import('./etiqueta.js?v=0.142.2').then(m => { Et = m; m.prepararLogo('logo-etiqueta.png?v=0.142.2'); }).catch(() => {});
+  import('./etiqueta.js?v=0.143.0').then(m => { Et = m; m.prepararLogo('logo-etiqueta.png?v=0.143.0'); }).catch(() => {});
   const [y, mm, dd] = String(dia || '').split('-');
   const etq = { titulo: 'SOBRE · EFECTIVO B2B', sub: `${dd && mm && y ? `${dd}-${mm}-${y}` : dia || ''}`, filas: [[`${cliente || 'Cliente'} · ${ref || 'folio ' + folio}`]], grande: pesos(monto), pie: ['Cobró: ___________', 'Recibió: ___________'] };
   const etiqueta = como => {
@@ -7788,7 +7793,7 @@ function pintarB2bProductos(el, sub) {
 // ── v0.80.0 · Listas de precios (vista-listas-precios.js) ──
 function pintarB2bListas(el, sub) {
   if (!catOk()) return sinActivar(el, sub);
-  import('./vista-listas-precios.js?v=0.142.2').then(m => { if (!/^#b2b\/listas(\/|$)/.test(location.hash)) return; /* v0.110.0: si ya se fue a otra pestaña, no pisa esa pantalla */ return m.pintar(el, { esc, info, icono, registrar, mensajeError, dialogo },
+  import('./vista-listas-precios.js?v=0.143.0').then(m => { if (!/^#b2b\/listas(\/|$)/.test(location.hash)) return; /* v0.110.0: si ya se fue a otra pestaña, no pisa esa pantalla */ return m.pintar(el, { esc, info, icono, registrar, mensajeError, dialogo },
     { cab: () => cabB2b(sub).replace('class="cabecera"', 'class="cabecera lp-raiz"'), datos: () => b2b.datos, errorB2b, abrirWhatsapp, esCelular, copiarTexto }); })
     .catch(e => { el.innerHTML = cabB2b(sub) + `<section class="tarjeta"><p class="error">No se pudo abrir Listas de precios (${esc(e.message || e)}). Revisa la conexión y recarga.</p></section>`; });
 }
@@ -7798,7 +7803,7 @@ const b2bCuenta = { clienteId: '', desde: '', hasta: '', modo: 'orden', res: nul
 function pintarB2bCuenta(el, sub) {
   if (!catOk()) return sinActivar(el, sub);
   const d = b2b.datos, s = b2bCuenta, r = s.res;
-  const fila = f => `<tr${f.estado === 'PARCIAL' ? ' style="color:var(--amarillo-t)"' : ''}><td>${esc(f.principal)}</td><td>${esc(diaTexto(f.fecha))} ${esc(String(f.fecha || '').slice(0, 4))}</td><td>${esc(f.secundaria)}</td><td>${pesos(f.neto)}</td><td><b>${f.estado === 'PARCIAL' ? `<s style="opacity:.6">${pesos(f.total)}</s> ${pesos(f.saldo)}` : pesos(f.total)}</b></td><td><span class="chip ${f.estado === 'PAGADO' ? 'c-verde' : f.estado === 'PARCIAL' ? 'c-amarillo' : 'c-rojo'}">${esc(f.estado)}</span></td><td>${f.estado === 'PAGADO' ? esc(diaTexto(f.fechaPago || '')) : '—'}</td></tr>`;
+  const fila = f => `<tr${f.estado === 'PARCIAL' ? ' style="color:var(--amarillo-t)"' : ''}><td>${esc(f.principal)}</td><td>${esc(diaTexto(f.fecha))} ${esc(String(f.fecha || '').slice(0, 4))}</td><td>${esc(f.secundaria)}</td><td>${pesos(f.neto)}</td><td><b>${f.estado === 'PARCIAL' ? `<s style="opacity:.6">${pesos(f.total)}</s> ${pesos(f.saldo)}` : pesos(f.total)}</b></td><td><span class="chip ${f.estado === 'PAGADO' ? 'c-verde' : f.estado === 'PARCIAL' ? 'c-amarillo' : 'c-rojo'}">${esc(f.estado)}</span></td><td>${f.estado === 'PAGADO' ? esc(diaTexto(f.fechaPago || '')) : '—'}</td></tr>${f.detalle ? `<tr class="ec-det"><td></td><td colspan="6">${f.detalle.map(o => `<span class="ec-ord">N° ${esc(o.n)} · ${pesos(o.total)} · <span class="chip chip-chico ${o.estado === 'PAGADO' ? 'c-verde' : 'c-rojo'}">${o.estado === 'PAGADO' ? 'Pagada' + (o.fecha ? ' el ' + esc(diaTexto(o.fecha)) : '') : 'Pendiente'}</span></span>`).join('')}</td></tr>` : ''}`;
   el.innerHTML = cabB2b(sub) + `<section class="tarjeta" aria-labelledby="t-b2b-ec"><h2 id="t-b2b-ec">Estado de cuenta ${info('Estado de cuenta', 'El mismo de la app B2B: lo comprado, lo pagado y lo pendiente de un cliente, por orden o por folio. Incluye las órdenes archivadas; no incluye las anuladas.\nEl saldo de un folio con abonos se reparte entre sus órdenes, igual que antes.')}</h2>
     <div class="filtros-b2b">
       <div class="campo"><label for="ec-cli">Cliente</label><select id="ec-cli"><option value="">Elige…</option>${d.clientes.map(c => `<option value="${esc(c.id)}" ${c.id === s.clienteId ? 'selected' : ''}>${esc(c.nombre)}${c.estado === 'archivado' ? ' (archivado)' : ''}</option>`).join('')}</select></div>
@@ -7979,7 +7984,7 @@ async function subirArchivoConc(f) {
   // v0.81.0 · El reporte de Mercado Pago (CSV): el de liberaciones se carga como la cuenta "Mercado Pago"; el de liquidaciones se avisa
   if (ext === 'csv' && f.size <= 8 * 1024 * 1024) {
     let txt = ''; try { txt = await f.text(); } catch (e) { txt = ''; }
-    const MPx = await import('./mercadopago.js?v=0.142.2'), tipo = txt ? MPx.tipoReporte(txt) : '';
+    const MPx = await import('./mercadopago.js?v=0.143.0'), tipo = txt ? MPx.tipoReporte(txt) : '';
     if (tipo === 'liquidaciones') { conc.err = MPx.leer(txt).error; repintarConc(); return; }
     if (tipo === 'liberaciones') return subirMercadoPago(f, txt, MPx);
   }
@@ -8420,7 +8425,7 @@ const TXT_DEP_EF = 'Un depósito anotado en Efectivo (Salida → Depósito al ba
 // 2) el abono queda como depósito (fen-b2b); 3) en Efectivo queda "unido". Son dos bases distintas: si algo se corta, el depósito queda
 // "uniendo" y la conciliación ofrece Terminar. Si el abono ya no puede ser ese depósito, el depósito vuelve a Por unir.
 async function terminarDeposito(m, dep) {
-  const E = await import('./efectivo-fs.js?v=0.142.2');
+  const E = await import('./efectivo-fs.js?v=0.143.0');
   const abonoId = m ? m.id : (dep.unido && dep.unido.cartolaMovId) || '';
   if (!abonoId) throw new Error('No se sabe a qué abono se estaba uniendo ese depósito.');
   if (dep.estado === 'por_unir') await E.depositoUniendo(dep.id, m);
@@ -8506,7 +8511,7 @@ function pintarB2bConciliacion(el, sub) {
   const repP = abonosRepProp(d.movimientos), conRep = [];
   // v0.123.0 · Depósitos de efectivo (Efectivo → Salida → Depósito al banco): el abono que calza (mismo monto, la misma cuenta y de 0 a 3 días
   // después) se propone como ese depósito. Los depósitos abiertos se leen de fen-ventas una vez (1 consulta, 2 minutos en memoria).
-  if (!b2bConc.depEf && !b2bConc.depPidiendo) { b2bConc.depPidiendo = true; import('./efectivo-fs.js?v=0.142.2').then(E => E.leerPorUnir({ soloAdmin: true }))
+  if (!b2bConc.depEf && !b2bConc.depPidiendo) { b2bConc.depPidiendo = true; import('./efectivo-fs.js?v=0.143.0').then(E => E.leerPorUnir({ soloAdmin: true }))
     .then(l => { b2bConc.depEf = l.filter(EFM.esDepositoAbierto); }).catch(e => { console.warn('Conciliación: sin los depósitos de Efectivo', e); b2bConc.depEf = []; })
     .finally(() => { b2bConc.depPidiendo = false; if (enConc('abonos') && !document.querySelector('dialog[open]')) pintarB2bConciliacion(concEl(), ''); }); }
   const depsEf = b2bConc.depEf || [], paresDep = EFM.parearDepositos(d.movimientos, depsEf), depAbiertos = depsEf.filter(x => x.estado === 'por_unir');
@@ -8603,13 +8608,21 @@ function pintarB2bConciliacion(el, sub) {
   const idsCli = [...new Set(Object.keys(porCobrar).filter(id => (porCobrar[id] || []).length).concat(movsV.map(cliAb).filter(Boolean)))];
   const listaCli = idsCli.map(id => { const fs = porCobrar[id] || [], ab = movsV.filter(m => cliAb(m) === id); return { id, nombre: nomCli(id), fs, saldo: fs.reduce((a, f) => a + f.saldo, 0), ab }; })
     .sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
-  if (b2bConc.cli && b2bConc.cli !== '__sin' && !idsCli.includes(b2bConc.cli)) { b2bConc.cli = ''; b2bConc.selF = []; b2bConc.selAb = ''; }
+  if (b2bConc.cli && b2bConc.cli !== '__sin' && !idsCli.includes(b2bConc.cli)) { b2bConc.cli = ''; b2bConc.selF = []; b2bConc.selO = {}; b2bConc.selAb = ''; }
   if (b2bConc.selAb && !movsV.some(m => m.id === b2bConc.selAb)) b2bConc.selAb = '';
   // Llegando desde Finanzas → Resumen del mes con un abono elegido (o "sin cliente"): se abre en su cliente
   if (!b2bConc.cli && b2bConc.abierto) { const mA = movsV.find(m => m.id === b2bConc.abierto); if (mA) { b2bConc.cli = cliAb(mA) || '__sin'; if (b2bConc.cli !== '__sin') { b2bConc.selAb = mA.id; b2bConc.selF = []; b2bConc.abierto = ''; } } }
   if (!b2bConc.cli && b2bConc.bjFiltro === 'sin') b2bConc.cli = '__sin';
   const folDe = id => (porCobrar[id] || []).slice().sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)) || String(a.folio).localeCompare(String(b.folio), 'es', { numeric: true }));
-  const sumaSel = id => folDe(id).filter(f => (b2bConc.selF || []).includes(f.folio)).reduce((a, f) => a + f.saldo, 0);
+  // v0.143.0 · Órdenes marcadas de un folio de varias (b2bConc.selO[folio] = [n…]): el folio aporta solo lo de esas órdenes
+  const ordsSel = f => ((b2bConc.selO || {})[f.folio] || []).filter(n => (f.detalle || []).some(o => o.n === n && !o.pagadaEl));
+  const montoSel = f => { const l = ordsSel(f); if (!l.length) return f.saldo; const pend = (f.detalle || []).filter(o => !o.pagadaEl); return l.length === pend.length ? f.saldo : Math.min(f.saldo, pend.filter(o => l.includes(o.n)).reduce((a, o) => a + o.total, 0)); };
+  const sumaSel = id => folDe(id).filter(f => (b2bConc.selF || []).includes(f.folio)).reduce((a, f) => a + montoSel(f), 0);
+  const ordsCliHtml = (f, on) => { const det = f.detalle || []; if (det.length < 2) return '';
+    const l = ordsSel(f);
+    return `<div class="bjc-ords" role="group" aria-label="Órdenes del folio ${esc(f.folio)}">${det.map(o => o.pagadaEl ? `<div class="mov-ord mov-ord-pagada"><span>${icono('check', 14)} N° ${o.n} · ${esc(diaTexto(o.fecha))}</span><span>${pesos(o.total)} · pagada${o.pagadaEl !== '—' ? ' el ' + esc(diaTexto(o.pagadaEl)) : ''}</span></div>`
+      : `<label class="mov-ord"><span><input type="checkbox" data-bjc-ord="${esc(f.folio)}" data-n="${o.n}" ${l.includes(o.n) ? 'checked' : ''}> N° ${o.n} · ${esc(diaTexto(o.fecha))}</span><span>${pesos(o.total)}</span></label>`).join('')}
+      ${on ? `<p class="ayuda">${l.length ? `Este abono paga ${l.length === 1 ? 'la orden' : 'las órdenes'} N° ${l.join(', ')}.` : 'Marque las órdenes que paga este abono. Si no marca ninguna, se abona al folio como siempre.'}</p>` : ''}</div>`; };
   // El abono que calza con lo marcado (±$1): primero los de ese cliente, después los demás
   const calzaCon = (id, suma) => { if (!(suma > 0)) return ''; const ok = m => Math.abs(m.monto - suma) <= 1; const x = movsV.find(m => cliAb(m) === id && ok(m)) || movsV.find(m => cliAb(m) !== id && ok(m)); return x ? x.id : ''; };
   // v0.125.2 · Etapa 2: lo que dice el banco y lo que propone el sistema, por separado y con el motivo a la vista
@@ -8623,7 +8636,7 @@ function pintarB2bConciliacion(el, sub) {
     const C = listaCli.find(x => x.id === b2bConc.cli) || { id: b2bConc.cli, nombre: nomCli(b2bConc.cli), fs: [], ab: [], saldo: 0 };
     // Recién elegido el cliente de un abono sin cliente: se marcan los folios que propone para ese abono
     if (b2bConc.marcarProp) { b2bConc.marcarProp = false; const pa = props[b2bConc.selAb] || {}; if (pa.clienteId === C.id && !(b2bConc.selF || []).length) b2bConc.selF = (pa.asignaciones || []).map(a => String(a.folio)); }
-    const fs = folDe(C.id), sel = new Set((b2bConc.selF || []).filter(f => fs.some(x => x.folio === f))), fSel = fs.filter(f => sel.has(f.folio)), suma = fSel.reduce((a, f) => a + f.saldo, 0);
+    const fs = folDe(C.id), sel = new Set((b2bConc.selF || []).filter(f => fs.some(x => x.folio === f))), fSel = fs.filter(f => sel.has(f.folio)), suma = fSel.reduce((a, f) => a + montoSel(f), 0);
     const m = b2bConc.selAb ? movsV.find(x => x.id === b2bConc.selAb) : null, p = m ? (props[m.id] || {}) : {}, O = ordenesPorN(), rut = rutCliAb(C.id);
     const otros = movsV.filter(x => cliAb(x) !== C.id).sort((a, b) => (suma ? Math.abs(a.monto - suma) - Math.abs(b.monto - suma) : 0) || String(b.fecha).localeCompare(String(a.fecha)));
     let dif = '';
@@ -8631,18 +8644,18 @@ function pintarB2bConciliacion(el, sub) {
       const r = m.monto - suma;
       if (Math.abs(r) <= 1) dif = '<p class="bjc-dif bjc-ok">Calza exacto.</p>';
       else if (r > 0) dif = `<p class="bjc-dif">El abono es ${pesos(r)} más que los folios marcados.</p><label class="check-linea"><input type="checkbox" data-bjc-favor ${b2bConc.bjcFavor !== false ? 'checked' : ''}> Dejar ${pesos(r)} como saldo a favor de ${esc(C.nombre)}</label>`;
-      else { let rest = m.monto, parcial = null; fSel.forEach(f => { const a = Math.min(f.saldo, Math.max(0, rest)); if (a < f.saldo && !parcial) parcial = { f, a }; rest -= a; });
+      else { let rest = m.monto, parcial = null; fSel.forEach(f => { const ms = montoSel(f), a = Math.min(ms, Math.max(0, rest)); if (a < ms && !parcial) parcial = { f, a }; rest -= a; });
         dif = `<p class="bjc-dif">El abono cubre ${pesos(m.monto)} de ${pesos(suma)}.${parcial ? ` El folio ${esc(parcial.f.folio)} queda con un abono de ${pesos(parcial.a)} (saldo ${pesos(parcial.f.saldo - parcial.a)}).` : ''}</p>`; }
     }
     const puede = !!(m && fSel.length) && !b2bConc.ocupado;
     const frente = fSel.length || m ? `<div class="bjc-frente" role="group" aria-label="Conciliar">
-        <div class="bjc-fr-l"><span class="bj-k">Folios marcados</span>${fSel.length ? fSel.map(f => `<div class="gn-fila"><span>Folio ${esc(f.folio)}</span><span class="gn-m">${pesos(f.saldo)}</span></div>`).join('') + (fSel.length > 1 ? `<div class="gn-fila bjc-tot"><b>Total</b><b class="gn-m">${pesos(suma)}</b></div>` : '') : '<p class="ayuda">Marque uno o más folios.</p>'}</div>
+        <div class="bjc-fr-l"><span class="bj-k">Folios marcados</span>${fSel.length ? fSel.map(f => `<div class="gn-fila"><span>Folio ${esc(f.folio)}${ordsSel(f).length ? ` <small>· ${ordsSel(f).length === 1 ? 'orden' : 'órdenes'} N° ${ordsSel(f).join(', ')}</small>` : ''}</span><span class="gn-m">${pesos(montoSel(f))}</span></div>`).join('') + (fSel.length > 1 ? `<div class="gn-fila bjc-tot"><b>Total</b><b class="gn-m">${pesos(suma)}</b></div>` : '') : '<p class="ayuda">Marque uno o más folios.</p>'}</div>
         <div class="bjc-fr-c"><button type="button" class="btn" data-bjc-conciliar ${puede ? '' : 'disabled'}>Conciliar</button></div>
         <div class="bjc-fr-r"><span class="bj-k">Abono</span>${m ? `<div class="gn-fila"><b>${pesos(m.monto)}</b><span>${esc(diaTexto(m.fecha))}</span></div>${bancoAbHtml(m)}${repP[m.id] ? `<div class="bjc-rep">${filaRepAbonoHtml(m, repP[m.id])}</div>` : ''}${proponeAbHtml(m)}${cliAb(m) && cliAb(m) !== C.id ? `<small>El sistema lo propone para ${esc(p.cliente || '')}. ${!B2b.glosaDeCanal(m.descripcion) || (p.tef && p.tef.rut) ? `Si lo concilia aquí, aprende que esta glosa es de ${esc(C.nombre)}.` : 'La glosa no dice quién pagó: no se aprende.'}</small>` : ''}` : `<p class="ayuda">${fSel.length ? `Ningún abono calza exacto con ${pesos(suma)}: elija uno de la lista (o en "Ver otros abonos").` : 'Elija un abono.'}</p>`}</div>
       </div>${dif}
       ${m ? `<div class="botones bjc-acc">${repP[m.id] ? '' : `<button type="button" class="btn-sec btn-chico" data-mov-rev="${esc(m.id)}">Ya lo anoté a mano</button>`}<button type="button" class="btn-sec btn-chico" data-mov-ign="${esc(m.id)}">No es de B2B</button>${botonDep(m)}${botonTienda(m)}</div>
         <details class="bjc-mas" data-bjc-mas ${b2bConc.masAbierto ? 'open' : ''}><summary>Ver el detalle del abono: cuenta, cartola y por qué se propone${cliAb(m) === C.id ? ' (y más opciones)' : ''}</summary><div class="ab-izq">${detAbonoIzqHtml(m, p, claseAb[m.id] || 'revisar', repP[m.id])}</div>${cliAb(m) === C.id ? editor(m) : ''}</details>` : ''}` : '';
-    const folHtml = fs.length ? fs.map(f => `<div class="bjc-fol-c"><label class="bjc-fol${sel.has(f.folio) ? ' bjc-sel' : ''}"><input type="checkbox" data-bjc-fol="${esc(f.folio)}" ${sel.has(f.folio) ? 'checked' : ''}><span class="bjc-fol-t"><span class="gn-fila"><b>Folio ${esc(f.folio)}</b><span class="gn-m">${pesos(f.saldo)}</span></span><small>Emitida el ${esc(diaTexto(f.fecha))}${f.abonado ? ` · total ${pesos(f.total)} · abonado ${pesos(f.abonado)}` : ''}</small></span></label>${vendidoFolioHtml(f, O)}</div>`).join('') : '<p class="ayuda">No tiene folios por cobrar.</p>';
+    const folHtml = fs.length ? fs.map(f => `<div class="bjc-fol-c"><label class="bjc-fol${sel.has(f.folio) ? ' bjc-sel' : ''}"><input type="checkbox" data-bjc-fol="${esc(f.folio)}" ${sel.has(f.folio) ? 'checked' : ''}><span class="bjc-fol-t"><span class="gn-fila"><b>Folio ${esc(f.folio)}</b><span class="gn-m">${pesos(f.saldo)}</span></span><small>Emitida el ${esc(diaTexto(f.fecha))}${f.abonado ? ` · total ${pesos(f.total)} · abonado ${pesos(f.abonado)}` : ''}</small></span></label>${ordsCliHtml(f, sel.has(f.folio))}${vendidoFolioHtml(f, O)}</div>`).join('') : '<p class="ayuda">No tiene folios por cobrar.</p>';
     return `<div class="bjc-cab">${volver}<h3 class="bjc-h">${esc(C.nombre)}</h3><p class="ayuda">${rut ? `RUT ${esc(rut)} · ` : ''}${fs.length} ${fs.length === 1 ? 'folio' : 'folios'} por cobrar · ${pesos(C.saldo)}</p></div>
       ${frente}
       <div class="bjc-dos"><div class="bjc-col"><h4 class="bjc-h4">Folios por cobrar</h4>${folHtml}</div>
@@ -8690,7 +8703,31 @@ function pintarB2bConciliacion(el, sub) {
     else if (b2bConc.abierto === dt.dataset.movd) b2bConc.abierto = '';
   }));
   const repintar = () => pintarB2bConciliacion(el, sub);
-  const confirmar = async (id, conEdicion) => {
+  // v0.143.0 · Diferencias de redondeo ($1 a $5) al conciliar: pregunta si se cierra como redondeo o queda por cobrar / a favor.
+  // Devuelve null si se cancela; si no, { folios: [los que se cierran por redondeo], favorRed: si lo que sobra se cierra como redondeo }.
+  const preguntaRedondeo = async (m, asign, cliId, nombre) => {
+    const fols = porCobrar[cliId] || [], R = B2b.REDONDEO_MAX;
+    const faltan = asign.map(a => { const f = fols.find(x => x.folio === String(a.folio)), mo = Math.round(Number(a.monto)) || 0; if (!f || !(mo > 0) || (a.ordenes && a.ordenes.length)) return null; const fa = f.saldo - mo; return fa >= 1 && fa <= R ? { folio: f.folio, falta: fa, saldo: f.saldo, monto: mo } : null; }).filter(Boolean);
+    const sobra = m.monto - asign.reduce((x, a) => x + (Math.round(Number(a.monto)) || 0), 0), sob = sobra >= 2 && sobra <= R && asign.some(a => Number(a.monto) > 0) ? sobra : 0;
+    if (!faltan.length && !sob) return { folios: [], favorRed: false };
+    const r = await pedirDatos('Diferencia de redondeo', `<p class="ayuda">${pesos(m.monto)} · ${esc(diaTexto(m.fecha))} · ${esc(nombre || '')}</p>
+      ${faltan.map(x => `<fieldset class="red-op"><legend>Al folio ${esc(x.folio)} le ${x.falta === 1 ? 'falta' : 'faltan'} ${pesos(x.falta)}</legend><p class="ayuda">Saldo ${pesos(x.saldo)} · este abono le paga ${pesos(x.monto)}.</p>
+        <label class="check-linea"><input type="radio" name="red-${esc(x.folio)}" value="cerrar" checked> Cerrar como redondeo (el folio queda pagado)</label>
+        <label class="check-linea"><input type="radio" name="red-${esc(x.folio)}" value="cobrar"> Dejar ${pesos(x.falta)} por cobrar</label></fieldset>`).join('')}
+      ${sob ? `<fieldset class="red-op"><legend>El abono trae ${pesos(sob)} más de lo que se paga</legend>
+        <label class="check-linea"><input type="radio" name="red-sobra" value="cerrar" checked> Cerrar como redondeo</label>
+        <label class="check-linea"><input type="radio" name="red-sobra" value="favor"> Dejar ${pesos(sob)} a favor de ${esc(nombre || 'el cliente')}</label></fieldset>` : ''}`, 'Conciliar',
+      dd => ({ folios: faltan.filter(x => (dd.querySelector(`input[name="red-${CSS.escape(x.folio)}"]:checked`) || {}).value === 'cerrar').map(x => x.folio), favorRed: !!sob && (dd.querySelector('input[name="red-sobra"]:checked') || {}).value === 'cerrar', favor: !!sob }));
+    return r;
+  };
+  // Después de conciliar: cierra lo elegido (si falla, el abono ya quedó conciliado y se avisa)
+  const cerrarRedondeos = async (id, red) => {
+    const hechos = [];
+    for (const fo of red.folios || []) { try { await B2b.cerrarPorRedondeo(fo); hechos.push('folio ' + fo); registrar('Cerró folio por redondeo', `Folio ${fo} · al conciliar`); } catch (e) { b2bConc.error = `El abono quedó conciliado, pero el folio ${esc(fo)} no se cerró por redondeo: ${esc(errorB2b(e))}. Ciérrelo en Cobranza.`; } }
+    if (red.favorRed) { try { await B2b.favorRedondeo(id); hechos.push('lo que sobraba'); registrar('Cerró saldo a favor por redondeo', 'al conciliar'); } catch (e) { b2bConc.error = `El abono quedó conciliado, pero lo que sobraba no se cerró por redondeo: ${esc(errorB2b(e))}.`; } }
+    return hechos.length ? ` · cerrado por redondeo: ${hechos.join(', ')}` : '';
+  };
+  const confirmar = async (id, conEdicion, sinPreguntar) => {
     const m = d.movimientos.find(x => x.id === id), p = props[id], e = b2bConc.edit[id];
     // v0.69.0 · Lo que propone una regla sin cliente: "No es de B2B" o "Ya lo anoté a mano" (con tu clic)
     if (p.accion === 'noB2B' || p.accion === 'revisado') {
@@ -8702,12 +8739,16 @@ function pintarB2bConciliacion(el, sub) {
       return;
     }
     const asign = conEdicion && e && e.montos ? Object.entries(e.montos).map(([folio, monto]) => ({ folio, monto, ordenes: selOrd(m, folio) })) : (conEdicion ? ((porCobrar[p.clienteId] || []).map(f => ({ folio: f.folio, monto: ((p.asignaciones || []).find(a => a.folio === f.folio) || {}).monto || 0, ordenes: selOrd(m, f.folio) }))) : p.asignaciones);
-    const asignadoT = asign.reduce((s, a) => s + (Math.round(Number(a.monto)) || 0), 0), sobra = m.monto - asignadoT, aFavor = conEdicion && sobra > 0 && favorMarcado(id, p, asignadoT);
+    const asignadoT = asign.reduce((s, a) => s + (Math.round(Number(a.monto)) || 0), 0), sobra = m.monto - asignadoT;
+    const red = sinPreguntar ? { folios: [], favorRed: false } : await preguntaRedondeo(m, asign, p.clienteId, p.cliente);
+    if (!red) return;   // canceló: no se concilia
+    const aFavor = red.favor ? true : conEdicion && sobra > 0 && favorMarcado(id, p, asignadoT);
     await B2b.aplicarMovimiento(id, p.clienteId, asign, aprendeAbono(m, p), aFavor, p.tef ? p.tef.rut : '', { regla: p.regla || '', puntaje: ptAbObj(id, p, !conEdicion) });   // se aprende lo que confirmaste tú
+    const txtRed = await cerrarRedondeos(id, red);
     delete b2bConc.edit[id]; delete b2bConc.forzados[id]; delete b2bConc.favor[id]; delete b2bConc.altSel[id]; b2bConc.hist = null;
     // v0.68.0 · La línea de confirmación (con Deshacer): lo justo para pedir el Deshacer aunque "Ya conciliados" no esté leído
     const fs0 = asign.filter(a => Number(a.monto) > 0);
-    b2bConc.msg = `Listo: abono de ${esc(p.cliente)} conciliado · ${fs0.length ? fs0.map(a => 'folio ' + esc(a.folio)).join(', ') : 'sin folio'}${aFavor ? ' · con saldo a favor' : ''}.`;
+    b2bConc.msg = `Listo: abono de ${esc(p.cliente)} conciliado · ${fs0.length ? fs0.map(a => 'folio ' + esc(a.folio)).join(', ') : 'sin folio'}${aFavor && !red.favorRed ? ' · con saldo a favor' : ''}${txtRed}.`;
     b2bConc.hecho = { msg: b2bConc.msg, m: { id, monto: m.monto, descripcion: m.descripcion, fecha: m.fecha, estado: 'conciliado', cliente: p.cliente, asignaciones: fs0.map(a => ({ folio: a.folio, monto: Math.round(Number(a.monto)) })), favorInicial: aFavor ? sobra : 0, aprendido: aprendeAbono(m, p) } };
     registrar('Concilió abono', `${pesos(m.monto)} · ${p.cliente} · ${asign.filter(a => Number(a.monto) > 0).map(a => 'folio ' + a.folio).join(', ') || 'sin folio'}${aFavor ? ` · ${pesos(sobra)} a favor` : ''}`);
   };
@@ -8723,7 +8764,7 @@ function pintarB2bConciliacion(el, sub) {
   el.querySelectorAll('[data-bj-confirmar-ab]').forEach(b => b.addEventListener('click', () => ocupado(b.dataset.bjConfirmarAb, () => confirmar(b.dataset.bjConfirmarAb, false))));
   if ($('conc-todos')) $('conc-todos').addEventListener('click', () => ocupado('todos', async () => {
     let ok = 0; const errores = [];
-    for (const m of grupos.auto) { try { await confirmar(m.id, false); ok++; } catch (e) { errores.push(`${pesos(m.monto)}: ${errorB2b(e)}`); } }
+    for (const m of grupos.auto) { try { await confirmar(m.id, false, true); ok++; } catch (e) { errores.push(`${pesos(m.monto)}: ${errorB2b(e)}`); } }
     b2bConc.msg = `Listo: ${ok} ${ok === 1 ? 'abono confirmado' : 'abonos confirmados'}.`;
     if (errores.length) throw new Error(errores.join(' · '));
   }));
@@ -8743,7 +8784,7 @@ function pintarB2bConciliacion(el, sub) {
   // ── v0.114.0 · Conciliar por cliente ──
   el.querySelectorAll('[data-bj-mes-quitar]').forEach(x => x.addEventListener('click', () => { b2bConc.bjMes = ''; repintar(); }));
   el.querySelectorAll('[data-bjc-cli]').forEach(x => x.addEventListener('click', () => {
-    const c = x.dataset.bjcCli; if (c !== b2bConc.cli) { b2bConc.selF = []; b2bConc.selAb = ''; b2bConc.verOtros = false; b2bConc.bjcFavor = true; b2bConc.abierto = ''; }
+    const c = x.dataset.bjcCli; if (c !== b2bConc.cli) { b2bConc.selF = []; b2bConc.selO = {}; b2bConc.selAb = ''; b2bConc.verOtros = false; b2bConc.bjcFavor = true; b2bConc.abierto = ''; }
     b2bConc.cli = c; b2bConc.msg = b2bConc.cli ? b2bConc.msg : ''; repintar();
     const t = el.querySelector('.bjc-trabajo'); if (c && t && !enPC()) t.scrollIntoView({ block: 'start' });
   }));
@@ -8752,8 +8793,16 @@ function pintarB2bConciliacion(el, sub) {
   if (qc) qc.addEventListener('input', () => { b2bConc.bjcQ = qc.value; filtrarCli(); });
   filtrarCli();
   el.querySelectorAll('[data-bjc-fol]').forEach(c => c.addEventListener('change', () => {
-    const s1 = new Set(b2bConc.selF || []); if (c.checked) s1.add(c.dataset.bjcFol); else s1.delete(c.dataset.bjcFol); b2bConc.selF = [...s1];
+    const s1 = new Set(b2bConc.selF || []); if (c.checked) s1.add(c.dataset.bjcFol); else { s1.delete(c.dataset.bjcFol); if (b2bConc.selO) delete b2bConc.selO[c.dataset.bjcFol]; } b2bConc.selF = [...s1];
     // Busca el abono que calza con la suma; si no hay, deja el que estaba elegido
+    const id = calzaCon(b2bConc.cli, sumaSel(b2bConc.cli)); if (id) { b2bConc.selAb = id; if (!movsV.some(m => m.id === id && cliAb(m) === b2bConc.cli)) b2bConc.verOtros = true; }
+    repintar();
+  }));
+  // v0.143.0 · Marcar las órdenes que paga el abono: marca también el folio
+  el.querySelectorAll('[data-bjc-ord]').forEach(c => c.addEventListener('change', () => {
+    const fo = c.dataset.bjcOrd, n = Number(c.dataset.n), so = b2bConc.selO || (b2bConc.selO = {}), l = new Set(so[fo] || []);
+    if (c.checked) l.add(n); else l.delete(n); so[fo] = [...l].sort((a, b) => a - b); if (!so[fo].length) delete so[fo];
+    const s1 = new Set(b2bConc.selF || []); if (so[fo]) s1.add(fo); b2bConc.selF = [...s1];
     const id = calzaCon(b2bConc.cli, sumaSel(b2bConc.cli)); if (id) { b2bConc.selAb = id; if (!movsV.some(m => m.id === id && cliAb(m) === b2bConc.cli)) b2bConc.verOtros = true; }
     repintar();
   }));
@@ -8761,7 +8810,8 @@ function pintarB2bConciliacion(el, sub) {
     const id = x.dataset.bjcAb; b2bConc.selAb = b2bConc.selAb === id ? '' : id;
     // Un abono de este cliente con su propuesta: marca los folios que propone (si no hay ninguno marcado)
     const p = props[id] || {};
-    if (b2bConc.selAb && !(b2bConc.selF || []).length && p.clienteId === b2bConc.cli) b2bConc.selF = (p.asignaciones || []).map(a => String(a.folio)).filter(fo => folDe(b2bConc.cli).some(f => f.folio === fo));
+    if (b2bConc.selAb && !(b2bConc.selF || []).length && p.clienteId === b2bConc.cli) { b2bConc.selF = (p.asignaciones || []).map(a => String(a.folio)).filter(fo => folDe(b2bConc.cli).some(f => f.folio === fo));
+      b2bConc.selO = {}; (p.asignaciones || []).forEach(a => { if (a.ordenes && a.ordenes.length) b2bConc.selO[String(a.folio)] = a.ordenes.map(Number); }); }
     repintar();
   }));
   const ma = el.querySelector('[data-bjc-mas]'); if (ma) ma.addEventListener('toggle', () => { b2bConc.masAbierto = ma.open; });
@@ -8773,14 +8823,19 @@ function pintarB2bConciliacion(el, sub) {
       const m = d.movimientos.find(z => z.id === id), p = props[id] || {}, fs = folDe(cid).filter(f => folios.includes(f.folio));
       let rest = m.monto, asign = [];
       // Si lo marcado es justo lo que propone el sistema para este abono, va su propuesta tal cual (montos y órdenes, v0.26.0)
-      const prop = p.clienteId === cid ? (p.asignaciones || []).filter(a => Number(a.monto) > 0) : [], igual = prop.length && prop.length === folios.length && prop.every(a => folios.includes(String(a.folio)));
+      const conOrds = fs.some(f => ordsSel(f).length);
+      const prop = p.clienteId === cid && !conOrds ? (p.asignaciones || []).filter(a => Number(a.monto) > 0) : [], igual = prop.length && prop.length === folios.length && prop.every(a => folios.includes(String(a.folio)));
       if (igual) { asign = prop.map(a => ({ folio: String(a.folio), monto: Math.round(Number(a.monto)), ordenes: a.ordenes || [] })); rest = m.monto - asign.reduce((x, a) => x + a.monto, 0); }
-      else fs.forEach(f => { const a = Math.min(f.saldo, rest); if (a > 0) { asign.push({ folio: f.folio, monto: a, ordenes: [] }); rest -= a; } });
-      const aFavor = rest > 1 && b2bConc.bjcFavor !== false, nombre = nomCli(cid), propio = p.clienteId === cid;
+      // v0.143.0: un folio con órdenes marcadas recibe lo de esas órdenes (y queda anotado qué órdenes pagó)
+      else fs.forEach(f => { const ms = montoSel(f), a = Math.min(ms, rest), os = ordsSel(f); if (a > 0) { asign.push({ folio: f.folio, monto: a, ordenes: a === ms && os.length && ms < f.saldo ? os : [] }); rest -= a; } });
+      const nombre = nomCli(cid), red = await preguntaRedondeo(m, asign, cid, nombre);
+      if (!red) return;   // v0.143.0: canceló la pregunta del redondeo
+      const aFavor = red.favor ? true : rest > 1 && b2bConc.bjcFavor !== false, propio = p.clienteId === cid;
       const aprende = propio ? aprendeAbono(m, p) : (!B2b.glosaDeCanal(m.descripcion) || !!(p.tef && p.tef.rut));
       await B2b.aplicarMovimiento(id, cid, asign, aprende, aFavor, p.tef ? p.tef.rut : '', { regla: propio ? (p.regla || '') : '', puntaje: ptAbObj(id, p, propio) });
-      delete b2bConc.edit[id]; delete b2bConc.forzados[id]; delete b2bConc.favor[id]; delete b2bConc.altSel[id]; b2bConc.hist = null; b2bConc.selF = []; b2bConc.selAb = ''; b2bConc.bjcFavor = true;
-      b2bConc.msg = `Listo: abono de ${esc(nombre)} conciliado · ${asign.map(a => 'folio ' + esc(a.folio)).join(', ')}${aFavor ? ' · con saldo a favor' : ''}.`;
+      const txtRed = await cerrarRedondeos(id, red);
+      delete b2bConc.edit[id]; delete b2bConc.forzados[id]; delete b2bConc.favor[id]; delete b2bConc.altSel[id]; b2bConc.hist = null; b2bConc.selF = []; b2bConc.selO = {}; b2bConc.selAb = ''; b2bConc.bjcFavor = true;
+      b2bConc.msg = `Listo: abono de ${esc(nombre)} conciliado · ${asign.map(a => 'folio ' + esc(a.folio)).join(', ')}${aFavor && !red.favorRed ? ' · con saldo a favor' : ''}${txtRed}.`;
       b2bConc.hecho = { msg: b2bConc.msg, m: { id, monto: m.monto, descripcion: m.descripcion, fecha: m.fecha, estado: 'conciliado', cliente: nombre, asignaciones: asign.map(a => ({ folio: a.folio, monto: a.monto })), favorInicial: aFavor ? rest : 0, aprendido: aprende } };
       registrar('Concilió abono', `${pesos(m.monto)} · ${nombre} · ${asign.map(a => 'folio ' + a.folio).join(', ')}${aFavor ? ` · ${pesos(rest)} a favor` : ''}`);
     });
@@ -9328,7 +9383,7 @@ async function subirCartola(file, conf) {
   } else out.errAbonos = conf ? 'la conciliación de B2B todavía no se empieza (B2B → Conciliación)' : 'no se pudo leer B2B';
   // v0.100.1 · Con el Gastos nuevo, los cargos van al Gastos nuevo (los mismos que si la cartola se subiera en Gastos), no al anterior
   if (GN_ACTIVO() && c.filas.some(f => f.cargos > 0)) {
-    try { const [GN, F] = await Promise.all([import('./gn-modelo.js?v=0.142.2'), import('./gn-fs.js?v=0.142.2')]), id = GN.idCarga('be'), movs = GN.movsDeCartola(c, id);
+    try { const [GN, F] = await Promise.all([import('./gn-modelo.js?v=0.143.0'), import('./gn-fs.js?v=0.143.0')]), id = GN.idCarga('be'), movs = GN.movsDeCartola(c, id);
       const k = await F.cargarMovs('bancoestado', movs, { id, archivo: file.name, tamano: file.size, desde: c.desde, hasta: c.hasta, identificador: c.identificador, cuadre: GN.cuadreCartola(c) });
       out.cargosGN = GN.textoCarga(k); } catch (e) { out.errCargos = e.message || mensajeError(e); }
   } else if (c.filas.some(f => f.cargos > 0)) {
@@ -9581,11 +9636,11 @@ async function pintarCaja(sub) {
     if (sub === 'anulaciones') await pintarAnulaciones(el, sub);
     else if (sub === 'reportes') await pintarReportes(el, sub);
     else if (sub === 'stock') await pintarStock(el, sub);
-    else if (sub === 'point') await (await import('./vista-point.js?v=0.142.2')).pintarPoint(el, { esc, registrar, pesos });   // v0.115.0: los Point de Mercado Pago
-    else if (sub === 'transferencias') { await (await import('./vista-transferencias.js?v=0.142.2')).pintarTransferencias(el, { esc, pesos, sucursal, diaTexto, registrar, dialogo, mensajeError, repintar: () => pintarCaja('transferencias') }); }   // v0.125.1
+    else if (sub === 'point') await (await import('./vista-point.js?v=0.143.0')).pintarPoint(el, { esc, registrar, pesos });   // v0.115.0: los Point de Mercado Pago
+    else if (sub === 'transferencias') { await (await import('./vista-transferencias.js?v=0.143.0')).pintarTransferencias(el, { esc, pesos, sucursal, diaTexto, registrar, dialogo, mensajeError, repintar: () => pintarCaja('transferencias') }); }   // v0.125.1
     else await pintarCierres(el, sub);
     // v0.125.1 · Cuántas transferencias de la tienda no cuadran, en la pestaña (2 consultas, 2 minutos en memoria)
-    import('./vista-transferencias.js?v=0.142.2').then(V => V.contarNoCuadran()).then(n => { const t = $('tab-tt-n'); if (t && n) { t.textContent = n; t.hidden = false; } }).catch(() => {});
+    import('./vista-transferencias.js?v=0.143.0').then(V => V.contarNoCuadran()).then(n => { const t = $('tab-tt-n'); if (t && n) { t.textContent = n; t.hidden = false; } }).catch(() => {});
   } catch (e) {
     el.querySelector('.tarjeta').innerHTML = `<div class="error">${esc(mensajeError(e))}</div>`;
   }
@@ -10070,7 +10125,7 @@ function pintarUsoBase(el) {
   if (b) b.onclick = async () => {
     if (!confirm('Releer todo de la base de Gastos y Finanzas usa unas 7.000 lecturas (de 50.000 al día). ¿Seguir?')) return;
     b.disabled = true; const st = el.querySelector('#uso-estado');
-    try { const db = await (await import('./gastos-base.js?v=0.142.2')).dbBase(); const FG = await import('./fs-gastos.js?v=0.142.2'); await FG.reconstruir(db, undefined, col => { st.textContent = 'Leyendo ' + col + '…'; }); registrar('Releyó la base de Gastos', ''); pintarUsoBase(el); el.querySelector('#uso-estado').textContent = 'Listo: todo leído de nuevo.'; }
+    try { const db = await (await import('./gastos-base.js?v=0.143.0')).dbBase(); const FG = await import('./fs-gastos.js?v=0.143.0'); await FG.reconstruir(db, undefined, col => { st.textContent = 'Leyendo ' + col + '…'; }); registrar('Releyó la base de Gastos', ''); pintarUsoBase(el); el.querySelector('#uso-estado').textContent = 'Listo: todo leído de nuevo.'; }
     catch (e) { st.textContent = e.message || mensajeError(e); b.disabled = false; }
   };
 }
@@ -10098,14 +10153,14 @@ function conectarCafesCaja(el, repintar) {
   const f = $('form-precio-syrup');
   if (f) f.addEventListener('submit', async e => {
     e.preventDefault(); const st = $('precio-syrup-estado');
-    try { const n = await (await import('./cafe-caja.js?v=0.142.2')).guardarPrecioSyrup($('precio-syrup').value); registrar('Cambió la configuración', `Precio de cada syrup en la caja: $${n}`); st.textContent = 'Guardado'; }
+    try { const n = await (await import('./cafe-caja.js?v=0.143.0')).guardarPrecioSyrup($('precio-syrup').value); registrar('Cambió la configuración', `Precio de cada syrup en la caja: $${n}`); st.textContent = 'Guardado'; }
     catch (er) { st.textContent = er.message || mensajeError(er); }
   });
   const b = $('cafes-actualizar');
   if (b) b.addEventListener('click', async () => {
     b.disabled = true; const st = $('cafes-estado'); st.textContent = 'Revisando las recetas…';
     try {
-      const r = await (await import('./cafe-caja.js?v=0.142.2')).actualizarConLeche({ releerProductos: true });
+      const r = await (await import('./cafe-caja.js?v=0.143.0')).actualizarConLeche({ releerProductos: true });
       registrar('Cambió la configuración', `Cafés con leche en la caja: ${r.conLeche.length}`);
       repintar();
       if (r.sinReceta.length) setTimeout(() => { const x = $('cafes-estado'); if (x) x.textContent = `Sin receta unida (no se sabe si llevan leche): ${r.sinReceta.join(', ')}.`; }, 400);
@@ -10203,7 +10258,7 @@ async function pintarAjustes(sub) {
     .then(() => { if (sub === 'cocina' && $('cocina')) $('cocina').scrollIntoView({ block: 'start' }); })
     .catch(e => { if ($('cocina')) $('cocina').innerHTML = `<p class="error">${esc(mensajeError(e))}</p>`; });
   // v0.73.0 · Respaldo mensual en Excel (reemplaza a las copias en vivo a las planillas)
-  import('./vista-respaldo.js?v=0.142.2').then(m => m.pintar($('respaldo'), { esc, info, icono, registrar, mensajeError, dialogo }))
+  import('./vista-respaldo.js?v=0.143.0').then(m => m.pintar($('respaldo'), { esc, info, icono, registrar, mensajeError, dialogo }))
     .then(() => { if (sub === 'respaldo' && $('respaldo')) $('respaldo').scrollIntoView({ block: 'start' }); })
     .catch(e => { if ($('respaldo')) $('respaldo').innerHTML = `<p class="error">No se pudo abrir el Respaldo (${esc(e.message || e)}).</p>`; });
 

@@ -8,15 +8,15 @@
 //    arman los documentos (b2b-modelo.js). Se escribe solo lo que cambió desde la
 //    última copia (migracion/{coleccion} guarda una huella por documento).
 // ═══════════════════════════════════════════════
-import { auth as authSF, db as dbSF, doc as docSF, getDoc as getDocSF, runTransaction } from './firebase.js?v=0.142.2';
-import * as FB from './firebase-b2b.js?v=0.142.2';
-import * as Apps from './apps.js?v=0.142.2';
-import * as Mem from './fs-memoria.js?v=0.142.2';   // v0.63.3: memoria de lo que lee Hoy (fen-b2b tiene su propia cuota)
-import { armar, cambios, COLECCIONES, precioEsDe, aplicarUniones } from './b2b-modelo.js?v=0.142.2';
-import { distanciaTef } from './feriados-cl.js?v=0.142.2';   // v0.63.4: días hábiles para cruzar transferencias
-import * as CB from './gastos-cartola.js?v=0.142.2';   // v0.67.7: las mismas reglas de "el mismo movimiento" que los cargos
-import * as RC from './reglas-conc.js?v=0.142.2';
-import { cuadreCartola } from './gn-modelo.js?v=0.142.2';   // v0.109.0: el cuadre de saldo de la cartola (el mismo de Gastos)   // v0.69.0: las reglas de conciliación de Abonos (config/conciliacion.reglasConc)
+import { auth as authSF, db as dbSF, doc as docSF, getDoc as getDocSF, runTransaction } from './firebase.js?v=0.143.0';
+import * as FB from './firebase-b2b.js?v=0.143.0';
+import * as Apps from './apps.js?v=0.143.0';
+import * as Mem from './fs-memoria.js?v=0.143.0';   // v0.63.3: memoria de lo que lee Hoy (fen-b2b tiene su propia cuota)
+import { armar, cambios, COLECCIONES, precioEsDe, aplicarUniones } from './b2b-modelo.js?v=0.143.0';
+import { distanciaTef } from './feriados-cl.js?v=0.143.0';   // v0.63.4: días hábiles para cruzar transferencias
+import * as CB from './gastos-cartola.js?v=0.143.0';   // v0.67.7: las mismas reglas de "el mismo movimiento" que los cargos
+import * as RC from './reglas-conc.js?v=0.143.0';
+import { cuadreCartola } from './gn-modelo.js?v=0.143.0';   // v0.109.0: el cuadre de saldo de la cartola (el mismo de Gastos)   // v0.69.0: las reglas de conciliación de Abonos (config/conciliacion.reglasConc)
 
 export const VERSION_MINIMA = '2.3.0';   // script de B2B con la copia (SistemaFen.gs v1.1.0)
 export const VERSION_BASE_NUEVA = '2.5.0';   // script que pasa la base nueva a la planilla (SistemaFen.gs v1.3.0: también clientes y productos)
@@ -1056,10 +1056,15 @@ export function estadoDeCuenta(ordenes, abonos, desde, hasta, modo) {
   const tFolio = f => { const l = porFolio[f] || []; return (l[0] && l[0]._totalFolio) || totalFolio(l).total; };
   // Suma de TODAS las órdenes del folio (un folio antiguo puede tener órdenes de otro cliente)
   const sumaFolio = f => { const l = porFolio[f] || []; return (l[0] && (l[0]._sumaFolio || l[0]._totalFolio)) || l.reduce((s, o) => s + o.total, 0); };
+  // v0.143.0 · Abonos que dicen qué órdenes pagaron: cada orden con su estado (los abonos sueltos, como antes)
+  const ppo = pagosPorOrden(abonos), eo = o => estadoOrden(o, ppo);
+  const pendPorOrden = f => (porFolio[f] || []).filter(o => eo(o).estado !== 'PAGADO');
   const saldo = o => {
     const e = String(o.estadoPago || '').toUpperCase();
     if (e.includes('PAGADO')) return 0;
     if (!o.folio) return o.total;
+    const x = eo(o);
+    if (x.porOrden) { if (x.estado === 'PAGADO') return 0; const pend = pendPorOrden(o.folio), sp = pend.reduce((s, y) => s + y.total, 0); return sp > 0 ? Math.round(Math.max(0, tFolio(o.folio) - abonado(o.folio)) * o.total / sp) : 0; }
     const t = tFolio(o.folio), sf = sumaFolio(o.folio); if (t <= 0 || sf <= 0) return 0;
     return Math.round(Math.max(0, t - abonado(o.folio)) * o.total / sf);
   };
@@ -1071,11 +1076,14 @@ export function estadoDeCuenta(ordenes, abonos, desde, hasta, modo) {
       const l = grupos[f], est = l.some(o => !/PAGADO|PARCIAL/.test(String(o.estadoPago || '').toUpperCase())) ? 'PENDIENTE' : l.some(o => String(o.estadoPago).toUpperCase() === 'PARCIAL') ? 'PARCIAL' : 'PAGADO';
       const completo = sumaFolio(f) === (porFolio[f] || []).reduce((s, o) => s + o.total, 0), total = completo ? tFolio(f) : l.reduce((s, o) => s + o.total, 0);
       const sal = est === 'PAGADO' ? 0 : completo ? Math.max(0, total - abonado(f)) : l.reduce((s, o) => s + saldo(o), 0);
-      return { principal: f, secundaria: l.map(o => o.n).join(', '), fecha: l.map(o => o.fechaFolio).filter(Boolean).sort()[0] || l[0].fecha, neto: l.reduce((s, o) => s + o.neto, 0), total, saldo: sal, abonado: est === 'PARCIAL' ? total - sal : 0, ultimoAbono: est === 'PARCIAL' ? ultimoAbono(f) : null, estado: est, fechaPago: l.map(o => o.fechaPago).filter(Boolean).sort().pop() || null };
+      const porOrden = l.length > 1 && l.some(o => eo(o).porOrden);
+      const detalle = porOrden ? l.map(o => { const x = eo(o); return { n: o.n, total: o.total, estado: x.estado, fecha: x.fecha || null }; }) : null;
+      return { principal: f, secundaria: l.map(o => o.n).join(', '), detalle, fecha: l.map(o => o.fechaFolio).filter(Boolean).sort()[0] || l[0].fecha, neto: l.reduce((s, o) => s + o.neto, 0), total, saldo: sal, abonado: est === 'PARCIAL' ? total - sal : 0, ultimoAbono: est === 'PARCIAL' ? ultimoAbono(f) : null, estado: est, fechaPago: l.map(o => o.fechaPago).filter(Boolean).sort().pop() || null };
     }).concat(sueltas.map(o => { const e = String(o.estadoPago || 'PENDIENTE').toUpperCase(), pag = e.includes('PAGADO'); return { principal: 'Sin folio', secundaria: String(o.n), fecha: o.fecha, neto: o.neto, total: o.total, saldo: saldo(o), abonado: 0, estado: pag ? 'PAGADO' : 'PENDIENTE', fechaPago: pag ? o.fechaPago : null }; }))
       .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
   } else {
-    filas = os.map(o => { const e = String(o.estadoPago || 'PENDIENTE').toUpperCase(), sal = saldo(o); return { principal: String(o.n), secundaria: o.folio || 'Pendiente', fecha: o.fecha, neto: o.neto, total: o.total, saldo: sal, abonado: e === 'PARCIAL' ? o.total - sal : 0, ultimoAbono: e === 'PARCIAL' && o.folio ? ultimoAbono(o.folio) : null, estado: e.includes('PAGADO') ? 'PAGADO' : e, fechaPago: o.fechaPago }; });
+    filas = os.map(o => { const x = eo(o), e = x.porOrden ? x.estado : String(o.estadoPago || 'PENDIENTE').toUpperCase(), sal = saldo(o);
+      return { principal: String(o.n), secundaria: o.folio || 'Pendiente', fecha: o.fecha, neto: o.neto, total: o.total, saldo: sal, abonado: e === 'PARCIAL' ? o.total - sal : 0, ultimoAbono: e === 'PARCIAL' && o.folio ? ultimoAbono(o.folio) : null, estado: e.includes('PAGADO') ? 'PAGADO' : e, fechaPago: x.porOrden && x.estado === 'PAGADO' ? x.fecha : o.fechaPago, porOrden: x.porOrden }; });
   }
   const comprado = modo === 'folio' ? filas.reduce((s, f) => s + f.total, 0) : os.reduce((s, o) => s + o.total, 0);
   const pendiente = modo === 'folio' ? filas.reduce((s, f) => s + f.saldo, 0) : os.reduce((s, o) => s + saldo(o), 0);
@@ -1803,6 +1811,27 @@ export function foliosPorCobrar(ordenes, abonos, clientes) {
   Object.values(out).forEach(l => l.sort((a, b) => a.fecha.localeCompare(b.fecha) || Number(a.folio) - Number(b.folio)));
   return out;
 }
+// v0.143.0 · Qué órdenes pagó cada abono (los abonos que dicen sus órdenes). Una orden de un folio de varias:
+//  · pagada: un abono la nombró (con su fecha);
+//  · pendiente: el folio solo tiene abonos que nombran órdenes y esta no está;
+//  · parcial (como siempre): el folio tiene algún abono suelto, sin órdenes.
+export function pagosPorOrden(abonos) {
+  const pagada = new Map(), conOrdenes = new Set(), suelto = new Set();
+  (abonos || []).forEach(a => { if (a.quitadoEnPlanilla || a.anulado) return; const f = String(a.folio || ''); if (!f) return;
+    if (Array.isArray(a.ordenes) && a.ordenes.length) { conOrdenes.add(f); a.ordenes.forEach(n => { const k = f + '|' + Number(n), fe = fechaDe(a.fecha) || ''; if (!pagada.has(k) || fe > pagada.get(k)) pagada.set(k, fe); }); }
+    else if (Number(a.monto) > 0) suelto.add(f); });
+  return { pagada, conOrdenes, suelto };
+}
+// Estado de una orden para mostrar: { estado: 'PAGADO' | 'PARCIAL' | 'PENDIENTE', fecha, porOrden }
+export function estadoOrden(o, ppo) {
+  const e = String(o.estadoPago || '').toUpperCase() || 'PENDIENTE';
+  if (e.includes('PAGADO')) return { estado: 'PAGADO', fecha: fechaDe(o.fechaPago) || '', porOrden: false };
+  const f = String(o.folio || ''); if (!f || !ppo) return { estado: e, fecha: '', porOrden: false };
+  const k = f + '|' + Number(o.n);
+  if (ppo.pagada.has(k)) return { estado: 'PAGADO', fecha: ppo.pagada.get(k), porOrden: true };
+  if (ppo.conOrdenes.has(f) && !ppo.suelto.has(f)) return { estado: 'PENDIENTE', fecha: '', porOrden: true };
+  return { estado: e, fecha: '', porOrden: false };
+}
 // Reparto sugerido: primero los folios más antiguos completos; lo que sobra, como abono al siguiente
 export function repartoFIFO(folios, monto) {
   let resto = monto; const a = [];
@@ -2210,7 +2239,7 @@ export async function marcarDeposito(movId, dep) {
 // Si la segunda parte falla, Deshacer otra vez la termina (la primera no se repite).
 async function deshacerDepositoB2b(db, mref, movId, m0, motivo) {
   const mot = String(motivo || '').trim().slice(0, 200);
-  const EFS = await import('./efectivo-fs.js?v=0.142.2');
+  const EFS = await import('./efectivo-fs.js?v=0.143.0');
   if (m0.deposito && m0.deposito.efectivoId) await EFS.desunir(m0.deposito.efectivoId, movId, mot || 'Deshecho en la conciliación');
   await FB.runTransaction(db, async tx => {
     const ms = await tx.get(mref), mv = ms.data();
@@ -2308,6 +2337,8 @@ export async function usarFavor(movId, folio, monto) {
 }
 // v0.25.0 · Folios en PARCIAL que, contando el total de la factura, ya están pagados (les faltaba $1–$3 por redondeo):
 // quedan PAGADO con la fecha del último abono y la nota "Ajuste de redondeo de la factura". No se crea ningún abono.
+// v0.143.0 · Diferencia máxima que se puede cerrar como redondeo (faltante o sobrante)
+export const REDONDEO_MAX = 5;
 export async function cerrarPorRedondeo(folio) {
   const db = await dbOk();
   let n = 0;
@@ -2317,8 +2348,10 @@ export async function cerrarPorRedondeo(folio) {
     const t = totalFolio(f.ordenes), abonado = f.abonos.reduce((x, a) => x + (Number(a.monto) || 0), 0);
     const tocar = f.ordenes.filter(o => !/PAGADO/.test(String(o.estadoPago || '').toUpperCase()));
     if (!tocar.length) throw new Error(`El folio ${folio} ya está pagado.`);
-    if (abonado < t.total) throw new Error(`Al folio ${folio} le faltan $${(t.total - abonado).toLocaleString('es-CL')}: no es redondeo.`);
-    if (t.suma - abonado > 3) throw new Error(`Al folio ${folio} le faltan $${(t.suma - abonado).toLocaleString('es-CL')} según las órdenes: es más que un redondeo, revísalo.`);
+    // v0.143.0: también cuando al pago le faltaron $1 a $5 (lo decide Emmanuel al conciliar o en Cobranza)
+    if (!(abonado > 0)) throw new Error(`El folio ${folio} no tiene abonos: no es redondeo.`);
+    if (t.total - abonado > REDONDEO_MAX) throw new Error(`Al folio ${folio} le faltan $${(t.total - abonado).toLocaleString('es-CL')}: no es redondeo.`);
+    if (t.suma - abonado > REDONDEO_MAX) throw new Error(`Al folio ${folio} le faltan $${(t.suma - abonado).toLocaleString('es-CL')} según las órdenes: es más que un redondeo, revísalo.`);
     const fecha = f.abonos.map(a => fechaDe(a.fecha)).filter(Boolean).sort().pop() || hoyTxt();
     tocar.forEach(o => tx.update(FB.doc(db, 'ordenes', o.id), marcaCambio({ estadoPago: 'PAGADO', fechaPago: fecha, medioPago: 'Ajuste de redondeo de la factura' })));
     n = tocar.length;
@@ -2334,7 +2367,7 @@ export async function favorRedondeo(movId) {
     if (!ms.exists()) throw new Error('Ese abono ya no está.');
     const mv = ms.data(), m = Number(mv.favorDisponible) || 0;
     if (!(m > 0)) throw new Error('Ese saldo a favor ya se usó.');
-    if (m > 3) throw new Error('Solo los saldos a favor de $1 a $3 se cierran como redondeo.');
+    if (m > REDONDEO_MAX) throw new Error(`Solo los saldos a favor de $1 a $${REDONDEO_MAX} se cierran como redondeo.`);
     tx.update(mref, { favorDisponible: 0, favorUsos: (mv.favorUsos || []).concat([{ tipo: 'redondeo', folio: '', monto: m, en: ahoraTxt(), por: authSF.currentUser.email }]) });
   });
   uso.escrituras++;

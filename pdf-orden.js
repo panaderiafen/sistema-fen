@@ -161,6 +161,9 @@ export function htmlEstadoCuenta(cliente, r, desde, hasta, modo) {
       : [`Pedido del ${fechaCorta(f.fecha)}`, f.secundaria && f.secundaria !== 'Pendiente' ? `folio ${esc(f.secundaria)}` : 'sin factura todavía'];
     if (f.estado === 'PAGADO') partes.push(`pagada el ${fechaCorta(f.fechaPago)}`);
     else if (f.estado === 'PARCIAL') partes.push(`total ${clp(f.total)}`);
+    // v0.143.0: si los abonos dicen qué órdenes pagaron, se ve orden por orden
+    if (f.detalle && f.estado !== 'PAGADO') { const pg = f.detalle.filter(o => o.estado === 'PAGADO'), pe = f.detalle.filter(o => o.estado !== 'PAGADO');
+      return partes.join(' · ') + `<br><span class="od-cambio">${pg.length ? `Pagadas: ${pg.map(o => `N° ${esc(o.n)}${o.fecha ? ' (' + fechaCorta(o.fecha) + ')' : ''}`).join(', ')}` : ''}${pg.length && pe.length ? ' · ' : ''}${pe.length ? `Por pagar: ${pe.map(o => `N° ${esc(o.n)} (${clp(o.total)})`).join(', ')}` : ''}</span>`; }
     return partes.join(' · ') + (f.estado === 'PARCIAL' && f.abonado > 0 ? `<br><span class="od-cambio">Abonado ${clp(f.abonado)}${f.ultimoAbono ? ' el ' + fechaCorta(f.ultimoAbono) : ''}</span>` : '');
   };
   const cuenta = l => { if (!porFolio) return `${l.length} ${l.length === 1 ? 'orden' : 'órdenes'}`; const sf = l.filter(f => f.principal === 'Sin folio').length, fa = l.length - sf;
