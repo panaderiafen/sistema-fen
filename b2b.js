@@ -8,15 +8,15 @@
 //    arman los documentos (b2b-modelo.js). Se escribe solo lo que cambió desde la
 //    última copia (migracion/{coleccion} guarda una huella por documento).
 // ═══════════════════════════════════════════════
-import { auth as authSF, db as dbSF, doc as docSF, getDoc as getDocSF, runTransaction } from './firebase.js?v=0.143.0';
-import * as FB from './firebase-b2b.js?v=0.143.0';
-import * as Apps from './apps.js?v=0.143.0';
-import * as Mem from './fs-memoria.js?v=0.143.0';   // v0.63.3: memoria de lo que lee Hoy (fen-b2b tiene su propia cuota)
-import { armar, cambios, COLECCIONES, precioEsDe, aplicarUniones } from './b2b-modelo.js?v=0.143.0';
-import { distanciaTef } from './feriados-cl.js?v=0.143.0';   // v0.63.4: días hábiles para cruzar transferencias
-import * as CB from './gastos-cartola.js?v=0.143.0';   // v0.67.7: las mismas reglas de "el mismo movimiento" que los cargos
-import * as RC from './reglas-conc.js?v=0.143.0';
-import { cuadreCartola } from './gn-modelo.js?v=0.143.0';   // v0.109.0: el cuadre de saldo de la cartola (el mismo de Gastos)   // v0.69.0: las reglas de conciliación de Abonos (config/conciliacion.reglasConc)
+import { auth as authSF, db as dbSF, doc as docSF, getDoc as getDocSF, runTransaction } from './firebase.js?v=0.143.1';
+import * as FB from './firebase-b2b.js?v=0.143.1';
+import * as Apps from './apps.js?v=0.143.1';
+import * as Mem from './fs-memoria.js?v=0.143.1';   // v0.63.3: memoria de lo que lee Hoy (fen-b2b tiene su propia cuota)
+import { armar, cambios, COLECCIONES, precioEsDe, aplicarUniones } from './b2b-modelo.js?v=0.143.1';
+import { distanciaTef } from './feriados-cl.js?v=0.143.1';   // v0.63.4: días hábiles para cruzar transferencias
+import * as CB from './gastos-cartola.js?v=0.143.1';   // v0.67.7: las mismas reglas de "el mismo movimiento" que los cargos
+import * as RC from './reglas-conc.js?v=0.143.1';
+import { cuadreCartola } from './gn-modelo.js?v=0.143.1';   // v0.109.0: el cuadre de saldo de la cartola (el mismo de Gastos)   // v0.69.0: las reglas de conciliación de Abonos (config/conciliacion.reglasConc)
 
 export const VERSION_MINIMA = '2.3.0';   // script de B2B con la copia (SistemaFen.gs v1.1.0)
 export const VERSION_BASE_NUEVA = '2.5.0';   // script que pasa la base nueva a la planilla (SistemaFen.gs v1.3.0: también clientes y productos)
@@ -513,12 +513,13 @@ export async function asignarFolio(ns, folio, fechaFolio, totalSii) {
       pagadas.forEach(o => { const p = o.pagoOrden, m = Math.round(Number(p.monto) || 0); abonado += m;
         tx.set(FB.doc(FB.collection(db, 'abonos')), { folio: f, fecha: p.fecha || hoyTxt(), monto: m, referencia: `Efectivo · orden N° ${o.n}${p.cobro ? ' · cobró ' + p.cobro : ''}`.slice(0, 200),
           ordenes: [String(o.n)], pagoOrden: true, extra: {}, quitadoEnPlanilla: false, planillaPendiente: false, por: authSF.currentUser.email, en: FB.serverTimestamp() }); });
-      // Lo que no se pagó por orden: pagado si ya se cubrió la factura (o solo falta el redondeo del IVA), si no, parcial
+      // Lo que no se pagó por orden: pagado si ya se cubrió la factura (o solo falta el redondeo del IVA).
+      // v0.143.1: si no, queda como estaba (PENDIENTE). Antes quedaba PARCIAL y logística ya no la podía cobrar
+      // (desaparecía de Cobros). El abono de cada orden ya dice qué orden pagó: el folio se ve parcial igual.
       const resto = vivas.filter(o => !/PAGADO/.test(String(o.estadoPago || '').toUpperCase()));
       const tolerancia = Math.ceil(vivas.length / 2) + 1, falta = Math.max(0, tf - abonado);
       const fechaUlt = pagadas.map(o => o.pagoOrden.fecha).filter(Boolean).sort().pop() || hoyTxt();
-      resto.forEach(o => tx.update(FB.doc(db, 'ordenes', o.id), marcaCambio(falta <= tolerancia
-        ? { estadoPago: 'PAGADO', fechaPago: fechaUlt, medioPago: 'Pagada por orden (efectivo)' } : { estadoPago: 'PARCIAL' })));
+      if (falta <= tolerancia) resto.forEach(o => tx.update(FB.doc(db, 'ordenes', o.id), marcaCambio({ estadoPago: 'PAGADO', fechaPago: fechaUlt, medioPago: 'Pagada por orden (efectivo)' })));
       res = { pagadasAntes: pagadas.length, abonado, falta };
     }
     refs.forEach(r => tx.update(r, marcaCambio({ folio: f, sinFolio: false, fechaFolio: fechaFolio || hoyTxt(), totalFactura: tf })));
@@ -1822,6 +1823,22 @@ export function pagosPorOrden(abonos) {
     else if (Number(a.monto) > 0) suelto.add(f); });
   return { pagada, conOrdenes, suelto };
 }
+// v0.143.1 · Órdenes marcadas PARCIAL que en verdad están pendientes: su folio solo tiene pagos de otras órdenes
+// (por ejemplo, se facturó antes de que logística la cobrara). Así marcadas, logística no las puede cobrar.
+export function parcialesPendientes(ordenes, abonos) {
+  const ppo = pagosPorOrden(abonos);
+  return (ordenes || []).filter(o => String(o.estadoPago || '').toUpperCase() === 'PARCIAL' && o.folio && o.estado !== 'anulada' && !o.quitadoEnPlanilla && !o.archivada)
+    .filter(o => { const x = estadoOrden(o, ppo); return x.porOrden && x.estado === 'PENDIENTE'; });
+}
+export async function dejarPendientes(ns) {
+  const lista = [...new Set((ns || []).map(n => String(n)))];
+  if (!lista.length) return 0;
+  const b = FB.writeBatch(db);
+  lista.forEach(n => b.update(FB.doc(db, 'ordenes', n), marcaCambio({ estadoPago: 'PENDIENTE', fechaPago: null })));
+  await b.commit();
+  uso.escrituras += lista.length;
+  return lista.length;
+}
 // Estado de una orden para mostrar: { estado: 'PAGADO' | 'PARCIAL' | 'PENDIENTE', fecha, porOrden }
 export function estadoOrden(o, ppo) {
   const e = String(o.estadoPago || '').toUpperCase() || 'PENDIENTE';
@@ -2239,7 +2256,7 @@ export async function marcarDeposito(movId, dep) {
 // Si la segunda parte falla, Deshacer otra vez la termina (la primera no se repite).
 async function deshacerDepositoB2b(db, mref, movId, m0, motivo) {
   const mot = String(motivo || '').trim().slice(0, 200);
-  const EFS = await import('./efectivo-fs.js?v=0.143.0');
+  const EFS = await import('./efectivo-fs.js?v=0.143.1');
   if (m0.deposito && m0.deposito.efectivoId) await EFS.desunir(m0.deposito.efectivoId, movId, mot || 'Deshecho en la conciliación');
   await FB.runTransaction(db, async tx => {
     const ms = await tx.get(mref), mv = ms.data();
