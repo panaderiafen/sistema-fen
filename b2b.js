@@ -8,15 +8,15 @@
 //    arman los documentos (b2b-modelo.js). Se escribe solo lo que cambió desde la
 //    última copia (migracion/{coleccion} guarda una huella por documento).
 // ═══════════════════════════════════════════════
-import { auth as authSF, db as dbSF, doc as docSF, getDoc as getDocSF, runTransaction } from './firebase.js?v=0.143.1';
-import * as FB from './firebase-b2b.js?v=0.143.1';
-import * as Apps from './apps.js?v=0.143.1';
-import * as Mem from './fs-memoria.js?v=0.143.1';   // v0.63.3: memoria de lo que lee Hoy (fen-b2b tiene su propia cuota)
-import { armar, cambios, COLECCIONES, precioEsDe, aplicarUniones } from './b2b-modelo.js?v=0.143.1';
-import { distanciaTef } from './feriados-cl.js?v=0.143.1';   // v0.63.4: días hábiles para cruzar transferencias
-import * as CB from './gastos-cartola.js?v=0.143.1';   // v0.67.7: las mismas reglas de "el mismo movimiento" que los cargos
-import * as RC from './reglas-conc.js?v=0.143.1';
-import { cuadreCartola } from './gn-modelo.js?v=0.143.1';   // v0.109.0: el cuadre de saldo de la cartola (el mismo de Gastos)   // v0.69.0: las reglas de conciliación de Abonos (config/conciliacion.reglasConc)
+import { auth as authSF, db as dbSF, doc as docSF, getDoc as getDocSF, runTransaction } from './firebase.js?v=0.143.2';
+import * as FB from './firebase-b2b.js?v=0.143.2';
+import * as Apps from './apps.js?v=0.143.2';
+import * as Mem from './fs-memoria.js?v=0.143.2';   // v0.63.3: memoria de lo que lee Hoy (fen-b2b tiene su propia cuota)
+import { armar, cambios, COLECCIONES, precioEsDe, aplicarUniones } from './b2b-modelo.js?v=0.143.2';
+import { distanciaTef } from './feriados-cl.js?v=0.143.2';   // v0.63.4: días hábiles para cruzar transferencias
+import * as CB from './gastos-cartola.js?v=0.143.2';   // v0.67.7: las mismas reglas de "el mismo movimiento" que los cargos
+import * as RC from './reglas-conc.js?v=0.143.2';
+import { cuadreCartola } from './gn-modelo.js?v=0.143.2';   // v0.109.0: el cuadre de saldo de la cartola (el mismo de Gastos)   // v0.69.0: las reglas de conciliación de Abonos (config/conciliacion.reglasConc)
 
 export const VERSION_MINIMA = '2.3.0';   // script de B2B con la copia (SistemaFen.gs v1.1.0)
 export const VERSION_BASE_NUEVA = '2.5.0';   // script que pasa la base nueva a la planilla (SistemaFen.gs v1.3.0: también clientes y productos)
@@ -888,6 +888,28 @@ export async function guardarCliente(id, datos) {
   if (datos.frecuenciaPago) { if (!FRECUENCIA.includes(datos.frecuenciaPago)) throw new Error('Frecuencia no válida.'); cambios.frecuenciaPago = datos.frecuenciaPago; }
   await FB.updateDoc(FB.doc(db, 'clientes', id), { ...cambios, planillaPendiente: false, cambiadoEn: FB.serverTimestamp(), cambiadoPor: authSF.currentUser.email });
   uso.escrituras++;
+}
+// v0.143.2 · Pasar el nombre del cliente a MAYÚSCULAS (solo cambian las letras, no el nombre): se cambia en su ficha y en
+// todas sus órdenes, para que las búsquedas por nombre lo sigan encontrando. Devuelve cuántas órdenes se actualizaron.
+export const nombreMayus = n => String(n || '').trim().toLocaleUpperCase('es-CL');
+export async function nombreEnMayusculas(id) {
+  const db = await dbOk();
+  const cs = await FB.getDoc(FB.doc(db, 'clientes', id)); uso.lecturas++;
+  if (!cs.exists()) throw new Error('Ese cliente ya no existe.');
+  const viejo = String(cs.data().nombre || '').trim(), nuevo = nombreMayus(viejo);
+  if (!viejo || viejo === nuevo) return 0;
+  const sns = await Promise.all([FB.getDocs(FB.query(FB.collection(db, 'ordenes'), FB.where('clienteId', '==', id))), FB.getDocs(FB.query(FB.collection(db, 'ordenes'), FB.where('cliente', '==', viejo)))]);
+  const ids = new Set(); sns.forEach(sn => { uso.lecturas += Math.max(1, sn.size); sn.docs.forEach(x => ids.add(x.id)); });
+  const lista = [...ids], quien = authSF.currentUser.email;
+  for (let i = 0; i < lista.length; i += 400) {
+    const b = FB.writeBatch(db);
+    lista.slice(i, i + 400).forEach(oid => b.update(FB.doc(db, 'ordenes', oid), { cliente: nuevo, cambiadaEn: FB.serverTimestamp(), cambiadaPor: quien }));
+    await b.commit(); uso.escrituras += Math.min(400, lista.length - i);
+  }
+  // La ficha al final: si algo falla antes, el botón sigue ahí y se puede reintentar
+  await FB.updateDoc(FB.doc(db, 'clientes', id), { nombre: nuevo, planillaPendiente: false, cambiadoEn: FB.serverTimestamp(), cambiadoPor: quien });
+  uso.escrituras++;
+  return lista.length;
 }
 export async function archivarCliente(id, archivar) {
   const db = await dbOk();
@@ -2256,7 +2278,7 @@ export async function marcarDeposito(movId, dep) {
 // Si la segunda parte falla, Deshacer otra vez la termina (la primera no se repite).
 async function deshacerDepositoB2b(db, mref, movId, m0, motivo) {
   const mot = String(motivo || '').trim().slice(0, 200);
-  const EFS = await import('./efectivo-fs.js?v=0.143.1');
+  const EFS = await import('./efectivo-fs.js?v=0.143.2');
   if (m0.deposito && m0.deposito.efectivoId) await EFS.desunir(m0.deposito.efectivoId, movId, mot || 'Deshecho en la conciliación');
   await FB.runTransaction(db, async tx => {
     const ms = await tx.get(mref), mv = ms.data();
