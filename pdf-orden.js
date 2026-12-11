@@ -79,6 +79,12 @@ const CSS = `.od{width:720px;padding:44px 52px 36px;background:#fff;color:#171c2
 .od-linea{margin-top:22px;font-size:13px;line-height:1.6;color:#4f5965}.od-linea b{font-weight:700;color:#171c22}
 .od-pie{font-size:11px;line-height:1.6;color:#4f5965;border-top:1px solid #e4e8ee;padding-top:12px;margin-top:32px}
 .od-anulada{position:relative;overflow:hidden}.od-sello{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-30deg);font-size:150px;font-weight:900;letter-spacing:12px;color:rgba(180,35,24,.2);border:12px solid rgba(180,35,24,.2);padding:0 30px;border-radius:24px;white-space:nowrap;pointer-events:none;z-index:2}
+.ec-kp{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}.ec-kp div{border:1px solid #d5dbe3;border-radius:10px;padding:10px 14px}.ec-kp span{display:block;font-size:12px;color:#4f5965}.ec-kp b{display:block;font-size:22px;font-weight:800;margin-top:2px}.ec-rojo{color:#a3301c}
+.ec-alerta{margin-top:14px;background:#fdf0ee;border:1px solid #f1c8c0;color:#8a2c1d;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.5}.ec-alerta b{font-weight:700}
+.ec-tabla{width:100%;border-collapse:collapse;margin-top:18px;font-size:12.5px}.ec-tabla th{text-align:left;font-weight:700;color:#4f5965;border-bottom:1.5px solid #b9c1cc;padding:7px 6px;font-size:12px}
+.ec-tabla td{padding:7px 6px;border-bottom:1px solid #e4e8ee;vertical-align:top}.ec-n{text-align:right!important;white-space:nowrap}.ec-f{white-space:nowrap}.ec-salt td{background:#fdf3f1}
+.ec-ch{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:10px;white-space:nowrap}.ec-ok{background:#e3f1e8;color:#1f6b3f}.ec-no{background:#f8dcd6;color:#8a2c1d}.ec-pa{background:#fbecd2;color:#7a4b0c}
+.ec-det{font-size:11px;color:#8a2c1d;margin-top:2px}.ec-tot td{font-weight:800;border-top:1.5px solid #8b939e;border-bottom:0}
 .od-franja{background:#b42318;color:#fff;font-size:13px;font-weight:700;letter-spacing:.5px;text-align:center;padding:9px 12px;border-radius:8px;margin-bottom:18px}`;
 // La letra del PDF (Manrope, de Google Fonts) se carga una vez; si no hay internet, queda una parecida del equipo
 let letraLista = null;
@@ -168,13 +174,30 @@ export function htmlEstadoCuenta(cliente, r, desde, hasta, modo) {
   };
   const cuenta = l => { if (!porFolio) return `${l.length} ${l.length === 1 ? 'orden' : 'órdenes'}`; const sf = l.filter(f => f.principal === 'Sin folio').length, fa = l.length - sf;
     return [fa ? `${fa} ${fa === 1 ? 'factura' : 'facturas'}` : '', sf ? `${sf} ${sf === 1 ? 'orden' : 'órdenes'} sin factura` : ''].filter(Boolean).join(' y '); };
-  const pend = r.filas.filter(f => f.estado !== 'PAGADO'), pag = r.filas.filter(f => f.estado === 'PAGADO').slice().reverse();
+  // v0.144.0 · Una sola tabla en orden de fecha (como la pantalla): se ve qué se saltó. Las pendientes anteriores al
+  // último pago van en rojo, con un aviso arriba.
+  const filas = r.filas.slice().sort((a, b) => String(a.fecha || '').localeCompare(String(b.fecha || '')) || String(a.principal).localeCompare(String(b.principal), 'es', { numeric: true }));
+  const fechasPago = []; filas.forEach(f => { if (f.estado === 'PAGADO' && f.fechaPago) fechasPago.push(String(f.fechaPago).slice(0, 10)); (f.detalle || []).forEach(o => { if (o.estado === 'PAGADO' && o.fecha) fechasPago.push(String(o.fecha).slice(0, 10)); }); });
+  const ultimoPago = fechasPago.sort().pop() || '';
+  const saltada = f => f.estado !== 'PAGADO' && ultimoPago && String(f.fecha || '') < ultimoPago;
+  const salt = filas.filter(saltada), montoSalt = salt.reduce((a, f) => a + (f.saldo || 0), 0);
+  const chip = f => f.estado === 'PAGADO' ? '<span class="ec-ch ec-ok">Pagado</span>' : f.estado === 'PARCIAL' ? '<span class="ec-ch ec-pa">Parcial</span>' : '<span class="ec-ch ec-no">Pendiente</span>';
+  const ordenesTxt = f => porFolio ? (f.principal === 'Sin folio' ? `${esc(listaN(f.secundaria))} · sin factura todavía` : esc(listaN(f.secundaria))) : (f.secundaria && f.secundaria !== 'Pendiente' ? esc(f.secundaria) : 'sin factura todavía');
+  const detalleTxt = f => {
+    if (f.detalle && f.estado !== 'PAGADO') { const pg = f.detalle.filter(o => o.estado === 'PAGADO'), pe = f.detalle.filter(o => o.estado !== 'PAGADO');
+      return `<div class="ec-det">${pg.length ? `Pagadas: ${pg.map(o => `N° ${esc(o.n)}${o.fecha ? ' (' + fechaCorta(o.fecha) + ')' : ''}`).join(', ')}` : ''}${pg.length && pe.length ? ' · ' : ''}${pe.length ? `Por pagar: ${pe.map(o => `N° ${esc(o.n)} (${clp(o.total)})`).join(', ')}` : ''}</div>`; }
+    if (f.estado === 'PARCIAL' && f.abonado > 0) return `<div class="ec-det">Abonado ${clp(f.abonado)}${f.ultimoAbono ? ' el ' + fechaCorta(f.ultimoAbono) : ''}</div>`;
+    return '';
+  };
+  const filaHtml = f => `<tr class="${saltada(f) ? 'ec-salt' : ''}"><td>${porFolio ? (f.principal === 'Sin folio' ? '—' : esc(f.principal)) : esc(f.principal)}</td><td class="ec-f">${fechaCorta(f.fecha)}</td><td>${ordenesTxt(f)}${detalleTxt(f)}</td><td class="ec-n">${clp(f.total)}</td><td>${chip(f)}</td><td class="ec-f">${f.estado === 'PAGADO' && f.fechaPago ? fechaCorta(f.fechaPago) : '—'}</td><td class="ec-n">${clp(f.estado === 'PAGADO' ? 0 : (f.saldo || 0))}</td></tr>`;
+  const totalT = filas.reduce((a, f) => a + (f.total || 0), 0);
   return `<div class="od">
   ${cabecera(`Estado de cuenta · ${esc(cliente.nombre)}`, `${esc(periodo)} · generado el ${esc(fechaES(hoy))}`)}
-  ${banda('Pendiente de pago', clp(r.pendiente), `Comprado ${clp(r.comprado)} · Pagado ${clp(r.pagado)}<br>${r.n} ${r.n === 1 ? 'orden' : 'órdenes'}`)}
-  ${pend.length ? caja(`Por pagar · ${cuenta(pend)}`, 'Saldo', pend.map(f => fila(nombre(f), sub(f), clp(f.saldo))).join('')) : ''}
-  ${pag.length ? caja(`Pagadas · ${cuenta(pag)}`, 'Total', pag.map(f => fila(nombre(f), sub(f), clp(f.total))).join('')) : ''}
-  ${!r.filas.length ? caja('Sin órdenes en este período', '', '') : ''}
+  <div class="ec-kp od-bloque"><div><span>Comprado · ${r.n} ${r.n === 1 ? 'orden' : 'órdenes'}</span><b>${clp(r.comprado)}</b></div><div><span>Pagado</span><b>${clp(r.pagado)}</b></div><div><span>Pendiente</span><b class="ec-rojo">${clp(r.pendiente)}</b></div></div>
+  ${salt.length ? `<div class="ec-alerta od-bloque"><b>Hay ${salt.length === 1 ? (porFolio ? '1 factura pendiente anterior' : '1 orden pendiente anterior') : salt.length + (porFolio ? ' facturas pendientes anteriores' : ' órdenes pendientes anteriores')} a su último pago (${fechaCorta(ultimoPago)}) · ${clp(montoSalt)}.</b> ${salt.length === 1 ? 'Está marcada' : 'Están marcadas'} en rojo en la tabla.</div>` : ''}
+  ${filas.length ? `<table class="ec-tabla"><thead><tr><th>${porFolio ? 'Folio' : 'Orden'}</th><th>Fecha</th><th>${porFolio ? 'Órdenes' : 'Folio'}</th><th class="ec-n">Total</th><th>Estado</th><th>Pago</th><th class="ec-n">Saldo</th></tr></thead><tbody>
+    ${filas.map(filaHtml).join('')}
+    <tr class="ec-tot"><td colspan="3">Total del período</td><td class="ec-n">${clp(totalT)}</td><td></td><td></td><td class="ec-n">${clp(r.pendiente)}</td></tr></tbody></table>` : caja('Sin órdenes en este período', '', '')}
   <div class="od-linea od-bloque"><b>Cliente</b> · ${esc(cliente.razonSocial || cliente.nombre)} · RUT ${esc(cliente.rut || '—')}${cliente.direccion ? ' · ' + esc(cliente.direccion) : ''}</div>
   <div class="od-pie od-bloque">${pieEmpresa(E)}<br>Montos con IVA. Si ya pagaste algo de lo pendiente, avísanos y lo revisamos.</div>
 </div>`;
