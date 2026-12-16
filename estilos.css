@@ -3607,3 +3607,16 @@ dialog.dialogo:has(.mr-dlg) { width: min(980px, calc(100vw - 32px)); max-width: 
 .red-op { border: 1px solid var(--linea); border-radius: 10px; padding: 8px 12px; margin: 0 0 10px; }
 .red-op legend { font-weight: 600; padding: 0 4px; }
 .red-op .check-linea { margin: 4px 0; }
+
+/* v0.144.1 · Reportes → Por caja: cada caja se abre con sus ventas */
+#rep-cajas .fila-caja-rep[data-rep-caja] { cursor: pointer; }
+#rep-cajas .fila-caja-rep[data-rep-caja]:hover { background: rgba(0, 0, 0, .03); }
+.vdc { min-width: min(560px, 92vw); }
+.vdc-lista { max-height: 55vh; overflow-y: auto; margin: 8px 0; }
+.vdc-v { border-bottom: 1px solid var(--linea); padding: 6px 2px; }
+.vdc-v summary { display: flex; justify-content: space-between; gap: 10px; cursor: pointer; list-style: none; }
+.vdc-v summary small { display: block; color: var(--suave); font-size: 12px; }
+.vdc-anul summary { opacity: .6; }
+.vdc-det { padding: 6px 0 4px 10px; font-size: 14px; }
+.vdc-l { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
+.vdc-tot { font-weight: 600; border-top: 1px solid var(--linea); margin-top: 4px; padding-top: 4px; }

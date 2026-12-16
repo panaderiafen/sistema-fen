@@ -17,9 +17,9 @@
 import {
   auth, db, collection, doc, getDoc, getDocs, updateDoc, setDoc, increment,
   query, where, Timestamp, runTransaction, getAggregateFromServer, sum, count
-} from './firebase.js?v=0.144.0';
-import * as AR from './areas.js?v=0.144.0';
-import { armarResumen } from './resumen-caja.js?v=0.144.0';   // v0.117.0: el mismo archivo que usa la caja v2.9.0
+} from './firebase.js?v=0.144.1';
+import * as AR from './areas.js?v=0.144.1';
+import { armarResumen } from './resumen-caja.js?v=0.144.1';   // v0.117.0: el mismo archivo que usa la caja v2.9.0
 
 const F = window.FEN_SIS;
 const correo = () => (auth.currentUser && auth.currentUser.email) || '';
@@ -156,6 +156,18 @@ export function calcularArqueo(cajaData, m) {
     ...(ingresosTurno || retirosTurno ? { ingresosTurno, retirosTurno, movsNeto } : {}), hayDiferencia };
 }
 
+// v0.144.1 · Las ventas de una caja, una por una (Reportes → Por caja → abrir): hora, total, pago, quién y sus productos.
+// Una lectura por venta de esa caja.
+export async function ventasDeCaja(cajaId) {
+  const vs = await getDocs(query(collection(db, 'ventas'), where('cajaId', '==', cajaId)));
+  const ms = t => (t && t.toMillis ? t.toMillis() : t && t.seconds ? t.seconds * 1000 : 0);
+  return vs.docs.map(d => { const v = d.data(); return {
+    id: d.id, ms: ms(v.fecha), total: Math.round(Number(v.total) || 0), subtotal: Math.round(Number(v.subtotal) || 0), descuento: Math.round(Number(v.descuento) || 0),
+    medio: v.medioPago || '', pagos: Array.isArray(v.pagos) ? v.pagos : null, usuario: v.usuario || '', anulada: !!v.anulada, motivoAnulacion: v.motivoAnulacion || '',
+    tipoTarjeta: v.pagoPoint && v.pagoPoint.tipoPago || '', transferNombre: v.transferNombre || '',
+    lineas: (Array.isArray(v.lineas) ? v.lineas : []).map(l => ({ nombre: l.nombre || 'Producto', cantidad: Number(l.cantidad) || 0, precio: Math.round(Number(l.precio) || 0), total: Math.round(Number(l.total != null ? l.total : (l.precio || 0) * (l.cantidad || 0)) || 0), descMonto: Math.round(Number(l.descMonto) || 0), nota: l.nota || '', tipoLeche: l.tipoLeche || '', cliente: l.clienteNombre || '' })),
+  }; }).sort((a, b) => a.ms - b.ms);
+}
 // Minutos desde la última venta de esa caja (null si no tiene ventas).
 export async function minutosDesdeUltimaVenta(cajaId) {
   const vs = await getDocs(query(collection(db, 'ventas'), where('cajaId', '==', cajaId)));
