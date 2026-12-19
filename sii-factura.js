@@ -162,7 +162,7 @@ async function llenarFacturaFen(SF) {
   const neto = L.reduce((s, x) => s + Math.round(x.q * x.p), 0);
   // Referencias: UNA "Nota de pedido" (802).
   // v0.31.0 · Una orden: folio = N° de la orden, fecha = la de la orden, razón vacía.
-  // Varias: folio = "6 O.V. desde:" y al lado la fecha de la primera; la razón lista los N° si caben en 90
+  // Varias: folio = "· 6 órdenes desde" y al lado la fecha de la primera; la razón lista los N° si caben en 90
   // letras; si no, del N° al N° y hasta qué día (el detalle va en el PDF resumen).
   const os = (d.ordenes || []).map(o => (typeof o === 'object' ? o : { n: o, f: '' }));
   const ponerFecha = (pre, k, iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); if (!m) return true; let ok = true; [['dia', m[3]], ['mes', m[2]], ['anio', m[1]]].forEach(([p, v]) => { const e = campo('cbo_' + p + '_boleta_' + pre + '_' + k); if (!e || !Array.from(e.options).some(o => o.value === v)) { ok = false; return; } e.value = v; avisar(e, 'change'); }); return ok; };
@@ -179,13 +179,14 @@ async function llenarFacturaFen(SF) {
       const ns = os.map(o => Number(o.n)), fs = os.map(o => o.f).filter(Boolean).sort();
       let folioRef = String(os[0].n), razon = '';
       if (os.length > 1) {
-        folioRef = os.length + ' O.V. desde:';
-        const lista = 'O.V. ' + ns.join(', ');
-        razon = lista.length <= 90 ? lista : 'O.V. N° ' + Math.min.apply(null, ns) + ' a ' + Math.max.apply(null, ns) + (fs.length ? ' hasta el ' + fd(fs[fs.length - 1]) : '') + ' · detalle en resumen adjunto';
+        // v0.144.3: "Órdenes: 3276, 3277 - Nota Pedido N° · 2 órdenes desde del …"
+        folioRef = '· ' + os.length + ' órdenes desde';
+        const lista = 'Órdenes: ' + ns.join(', ');
+        razon = lista.length <= 90 ? lista : 'Órdenes N° ' + Math.min.apply(null, ns) + ' a ' + Math.max.apply(null, ns) + (fs.length ? ' hasta el ' + fd(fs[fs.length - 1]) : '') + ' · detalle en resumen adjunto';
         d.refCompleta = lista.length <= 90;
-        // Si el SII no deja tantas letras en el folio: el N° de la primera y el "6 O.V. desde" pasa a la razón
+        // Si el SII no deja tantas letras en el folio: el N° de la primera y el "6 órdenes desde" pasa a la razón
         const fr = campo('EFXP_FOLIO_REF_001');
-        if (fr && fr.maxLength > 0 && fr.maxLength < folioRef.length) { razon = (os.length + ' O.V. desde ' + fd(fs[0]) + ' · ' + razon); folioRef = String(os[0].n); }
+        if (fr && fr.maxLength > 0 && fr.maxLength < folioRef.length) { razon = (os.length + ' órdenes desde ' + fd(fs[0]) + ' · ' + razon); folioRef = String(os[0].n); }
       }
       poner('EFXP_TPO_DOC_REF_001', '802'); poner('EFXP_FOLIO_REF_001', folioRef);
       if (!ponerFecha('ref', '01', os[0].f)) avisos.push('Revisa la fecha de la referencia.');
