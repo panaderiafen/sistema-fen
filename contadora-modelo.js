@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════
-//  Sistema Fën — Excel para la contadora (gastos fuera del SII y activos fijos)  v0.142.0 · reglas puras, sin red
+//  Sistema Fën — Excel para la contadora (gastos fuera del SII y activos fijos)  v0.146.0 · reglas puras, sin red
 //  Pedido por Emmanuel el 4 dic 2026, después de reunirse con la contadora. Decidido ese día:
 //  · Van los gastos PAGADOS que no vienen del registro de compras del SII: boletas, pagos en efectivo, luz/agua/gas, arriendos,
 //    notaría, cargos internacionales, gastos sin documento y las cuotas de créditos (también las del Fondo Esperanza: préstamo del
@@ -105,6 +105,11 @@ function tipoDoc(d) {
   if (d.origen === 'compromiso') return norm(d.clasif && d.clasif.item).includes('ARRIENDO') ? 'Contrato de arriendo' : 'Compromiso';
   return s(d.tipoTexto) || 'Sin documento';
 }
+// v0.146.0 · Hoja "Ainavillo" (pedido de Emmanuel, 25 dic): el arriendo, la luz y el agua de Ainavillo van en su propia hoja y salen de "Gastos".
+// Se reconoce por el documento: el compromiso "Arriendo Ainavillo", o la boleta de CGE / ESSBIO con dirección Ainavillo.
+export const ITEMS_AINAVILLO = ['ARRIENDO', 'LUZ', 'AGUA'];
+export const esAinavillo = d => /AINAVILLO/.test(norm([d.tipoTexto, d.direccion, d.razon, d.periodo && d.periodo.nota, ...((d.detalle || []).map(x => x.descripcion))].filter(Boolean).join(' ')));
+const vaAinavillo = (d, items) => d.origen !== 'sii' && items.length > 0 && items.every(it => ITEMS_AINAVILLO.includes(norm(it))) && esAinavillo(d);
 const esMutuo = (d, item) => norm(item) === 'PRESTAMO DEL DUENO DEVOLUCION' || (/FONDO ESPERANZA/.test(norm(d.razon)) && norm(item) === 'INTERESES DE CREDITO');
 
 // D: lo que entrega gn-fs.leer() (docs, pagos). clasifDe: (doc) → { partes } (gn-bandeja.clasifDe con provs y repartos).
@@ -113,7 +118,7 @@ export function armar(D, clasifDe, desde, hasta) {
   const docs = Object.fromEntries((D.docs || []).map(d => [d.id, d]));
   const pagos = (D.pagos || []).filter(p => p.estado !== 'deshecho');
   const enRango = f => esIso(f) && f >= desde && f <= hasta;
-  const gastos = [], fuera = {}, sinClasificar = [], primerPago = {};
+  const gastos = [], ainavillo = [], fuera = {}, sinClasificar = [], primerPago = {};
   let porRevisar = 0;
   pagos.forEach(p => { const f = s(p.fecha); if (esIso(f) && (!primerPago[p.docId] || f < primerPago[p.docId])) primerPago[p.docId] = f; });
   const contar = m => { fuera[m] = (fuera[m] || 0) + 1; };
@@ -139,18 +144,20 @@ export function armar(D, clasifDe, desde, hasta) {
       const com = [textoPago(p), g.mutuo ? 'Préstamo del dueño a la empresa (contrato de mutuo), crédito Fondo Esperanza' : '', s(p.nota)].filter(Boolean).join(' · ');
       const rev = !item ? 'Sin clasificar en Fën' : [cat.sinTabla ? `Ítem "${item}" sin categoría en la tabla` : !cat.id ? 'Sin categoría que calce' : !cat.ok ? 'Categoría por confirmar' : '',
         !g.cu.cuenta ? 'Sin cuenta en su balance' : !g.cu.ok ? 'Cuenta por confirmar' : ''].filter(Boolean).join(' · ');
-      gastos.push([fechaCl(p.fecha), g.monto, descripcion(d, varias ? { item: g.items.join(' y ') } : null), cat.cat, com, s(d.razon), s(d.rut), tipoDoc(d), s(d.folio),
+      (vaAinavillo(d, g.items) ? ainavillo : gastos).push([fechaCl(p.fecha), g.monto, descripcion(d, varias ? { item: g.items.join(' y ') } : null), cat.cat, com, s(d.razon), s(d.rut), tipoDoc(d), s(d.folio),
         '', '', '', (d.foto && d.foto.url) || '', cat.id || '', g.cu.cuenta]);
       if (rev) porRevisar += 1;
     });
   });
-  // Activos fijos: todos los documentos con un ítem de activo (también los del SII), por la fecha del primer pago (o la del documento)
+  // Activos fijos: todos los documentos con un ítem de activo (también los del SII), por la fecha del primer pago (o la del documento).
+  // v0.146.0: de TODO el año del "hasta" (no solo los meses elegidos), para que entren los equipos comprados antes del inicio de Sistema Fën.
+  const anio = s(hasta).slice(0, 4), enAnio = f => esIso(f) && f.slice(0, 4) === anio;
   const activos = [];
   (D.docs || []).forEach(d => {
     if (d.estado === 'no_va' || d.nc) return;
     const c = clasifDe(d); if (!c || !c.partes) return;
     const partesAF = c.partes.filter(pt => ACTIVOS.includes(norm(pt.item))); if (!partesAF.length) return;
-    const f = primerPago[d.id] || s(d.fecha); if (!enRango(f)) return;
+    const f = primerPago[d.id] || s(d.fecha); if (!enAnio(f)) return;
     const det = (d.detalle || []).map(x => s(x.descripcion)).filter(Boolean).join(', ').slice(0, 250) || s(d.tipoTexto);
     const neto = partesAF.reduce((t, pt) => t + entero(pt.monto), 0), areas = [...new Set(partesAF.map(pt => pt.area).filter(Boolean))];
     const iva = d.origen === 'sii' && entero(d.neto) ? Math.round(entero(d.iva) * neto / entero(d.neto)) : 0, item = [...new Set(partesAF.map(pt => s(pt.item)))].join(' y ');
@@ -158,24 +165,26 @@ export function armar(D, clasifDe, desde, hasta) {
       categoriaDe(partesAF[0].item, d).cat, (d.foto && d.foto.url) || (d.origen === 'sii' ? 'En el registro de compras del SII' : '')]);
   });
   activos.sort((a, b) => s(a[0] || a[1]).split('-').reverse().join('').localeCompare(s(b[0] || b[1]).split('-').reverse().join('')));
-  return { gastos, activos, fuera, sinClasificar, revisar: porRevisar };
+  return { gastos, ainavillo, activos, fuera, sinClasificar, revisar: porRevisar };
 }
 
 // v0.142.0: el resumen no muestra sueldos, Previred ni F29 (pedido por Emmanuel el 4 dic)
 const OCULTOS = [ORIGEN_FUERA.liquidacion, ORIGEN_FUERA.previred, ORIGEN_FUERA.f29, 'Sueldos, imposiciones e impuestos'];
 // El libro: hojas { nombre, columnas, filas } (respaldo.libro las pasa a SheetJS)
 export function libro(r, desde, hasta, { vacia = false } = {}) {
-  const total = r.gastos.reduce((a, f) => a + f[1], 0);
+  const ain = r.ainavillo || [], sum = l => l.reduce((a, f) => a + f[1], 0), total = sum(r.gastos), totalAin = sum(ain);
   const porCat = {}; r.gastos.forEach(f => { const k = f[3] || '(sin categoría)'; porCat[k] = (porCat[k] || 0) + f[1]; });
   const resumen = [
     ['Período', `${fechaCl(desde)} al ${fechaCl(hasta)}`], ['Fecha de cada fila', 'La del pago'], ['Gastos fuera del SII', `${r.gastos.length} filas · $${total.toLocaleString('es-CL')}`],
-    ['Activos fijos', `${r.activos.length} filas`], ['', ''], ['Total por categoría', ''],
+    ['Ainavillo (arriendo, luz y agua)', `${ain.length} filas · $${totalAin.toLocaleString('es-CL')} · en su hoja, no en "Gastos"`],
+    ['Activos fijos', `${r.activos.length} filas · todo el año ${s(hasta).slice(0, 4)}`], ['', ''], ['Total por categoría (hoja Gastos)', ''],
     ...Object.entries(porCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v]), ['', ''], ['No incluido', 'Facturas del SII, sueldos, Previred, F29, boletas de terceros y retiros del dueño'],
     ...Object.entries(r.fuera).filter(([k]) => !OCULTOS.includes(k)).map(([k, v]) => [k, `${v} ${v === 1 ? 'pago' : 'pagos'}`]),
     ...(r.sinClasificar.length ? [['', ''], ['Pagos sin clasificar en Fën', `${r.sinClasificar.length}: van con categoría vacía`]] : []),
-    ['', ''], ['Notas', 'cuenta_contadora es la cuenta de su plan (la del balance de contable.app). "foto" es el enlace a la boleta en Drive.']
+    ['', ''], ['Notas', 'cuenta_contadora es la cuenta de su plan (la del balance de contable.app). "foto" es el enlace a la boleta en Drive; en "Activos fijos", foto_o_documento es el enlace al PDF de la factura (si se subió).']
   ];
-  const hojas = [{ nombre: 'Gastos', columnas: COLUMNAS, filas: r.gastos }, { nombre: 'Activos fijos', columnas: COLUMNAS_AF, filas: r.activos }, { nombre: 'Resumen', columnas: ['', ''], filas: resumen }];
+  const hojas = [{ nombre: 'Gastos', columnas: COLUMNAS, filas: r.gastos }, { nombre: 'Ainavillo', columnas: COLUMNAS, filas: ain },
+    { nombre: 'Activos fijos', columnas: COLUMNAS_AF, filas: r.activos }, { nombre: 'Resumen', columnas: ['', ''], filas: resumen }];
   if (vacia) hojas.push({ nombre: 'Para completar a mano', columnas: COLUMNAS, filas: [] });
   return hojas;
 }

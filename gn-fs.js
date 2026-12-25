@@ -10,16 +10,16 @@
 //  gn_config/sugerencias (lo que sugiere el Gastos anterior, armado UNA vez leyendo sus gastos; después se lee un solo documento).
 //  Cada cambio en un documento o movimiento queda en su "historial" (qué, quién, cuándo). Deshacer no borra: el pago queda "deshecho".
 // ═══════════════════════════════════════════════
-import * as FB from './fs-gastos.js?v=0.144.3';
-import { dbBase, correo } from './gastos-fs.js?v=0.144.3';
-import { ahoraChile } from './gastos-g2.js?v=0.144.3';
-import * as GN from './gn-modelo.js?v=0.144.3';
-import * as GB from './gn-bandeja.js?v=0.144.3';
-import * as GP from './gn-pdf.js?v=0.144.3';
-import * as GI from './gn-items.js?v=0.144.3';
-import * as TR from './trabajadores.js?v=0.144.3';
-import * as GT from './tributario.js?v=0.144.3';   // v0.108.0
-import * as JR from './jornada-modelo.js?v=0.144.3';   // v0.141.0
+import * as FB from './fs-gastos.js?v=0.146.0';
+import { dbBase, correo } from './gastos-fs.js?v=0.146.0';
+import { ahoraChile } from './gastos-g2.js?v=0.146.0';
+import * as GN from './gn-modelo.js?v=0.146.0';
+import * as GB from './gn-bandeja.js?v=0.146.0';
+import * as GP from './gn-pdf.js?v=0.146.0';
+import * as GI from './gn-items.js?v=0.146.0';
+import * as TR from './trabajadores.js?v=0.146.0';
+import * as GT from './tributario.js?v=0.146.0';   // v0.108.0
+import * as JR from './jornada-modelo.js?v=0.146.0';   // v0.141.0
 
 const quien = () => correo() || 'Sistema Fën';
 const todos = async col => { const d = await dbBase(); return (await FB.getDocs(FB.collection(d, col))).docs.map(x => ({ id: x.id, ...x.data() })); };
@@ -337,7 +337,8 @@ function fotoDoc(f, h) {
 export async function agregarFoto(docId, f) {
   return enTransaccion(async (tx, d) => {
     const ref = FB.doc(d, GN.COL.docs, docId), sn = await tx.get(ref); if (!sn.exists()) throw error('Ese documento ya no existe.', 'datos');
-    const a = sn.data(), h = marca(a.foto ? 'cambió la foto de la boleta' : 'agregó la foto de la boleta');
+    const a = sn.data(), bol = a.origen === 'mano' && a.tipo === '39m';   // v0.146.0: también el PDF de una factura de activo fijo
+    const h = marca(bol ? (a.foto ? 'cambió la foto de la boleta' : 'agregó la foto de la boleta') : (a.foto ? 'cambió el PDF del documento' : 'agregó el PDF del documento'));
     const x = fotoDoc(f, h); if (!x.foto) throw error('La foto no se pudo subir a Drive.', 'datos');
     tx.update(ref, { foto: x.foto, historial: conHist(a, h) });
     return x.foto;

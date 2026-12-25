@@ -35,9 +35,10 @@ export function faltantes(datos, mps, recetas) {
   [...((datos && datos.ingredientes) || []), ...((datos && datos.insumos) || [])].forEach(i => { if (i && t(i.id) && !ids.has(t(i.id))) f.push(t(i.nombre) || t(i.id)); });
   return [...new Set(f)];
 }
-// Una sub receta no puede llamarse igual que una materia prima comprada (como en el script)
+// Una receta no puede llamarse igual que una materia prima comprada (como en el script)
+// v0.145.0: vale para toda receta (todas se pueden usar dentro de otra, con su entrada en mps)
 export function choqueNombre(datos, mps, recetaId) {
-  if (!datos || datos.tipo !== 'sub_receta') return null;
+  if (!datos) return null;
   const n = norm(datos.nombre);
   return (mps || []).find(m => norm(m.nombre) === n && t(m.recetaOrigen) !== t(recetaId) && t(m.tipo) !== 'sub_receta' && !/^SR/i.test(t(m.id))) || null;
 }
@@ -69,7 +70,7 @@ export function docReceta(p, vig, { id, version, por, hoy, mpId = '' }) {
     procedimiento: t(v.procedimiento), notas: t(d.notas), clasificacion: t(d.clasificacion), pesoUnidad: num(d.pesoUnidad) || 0,
     planificable: d.planificable !== false, vendeDirecto: vig ? v.vendeDirecto !== false : !sub, varianteDe: t(v.varianteDe),
     seCongela: !!d.seCongela, unidadesPorCaja: num(d.unidadesPorCaja) || 0, version: Number(version) || 1,
-    aprobadaPor: t(por), aprobadaEn: t(hoy), mpId: sub ? t(mpId) : t(v.mpId), creadaPor: t(v.creadaPor) || t(p && p.creadaPor),
+    aprobadaPor: t(por), aprobadaEn: t(hoy), mpId: t(mpId) || t(v.mpId),   // v0.145.0: toda receta tiene su entrada en mps creadaPor: t(v.creadaPor) || t(p && p.creadaPor),
     propuesta: t(p && p.pid), origen: { base: 'sistema-fen', propuesta: t(p && p.pid), id }
   };
 }
@@ -78,7 +79,7 @@ export function docSR(receta, id, prev) {
   const x = prev || {};
   const areas = [...new Set([...(Array.isArray(x.areas) ? x.areas : []), receta.area].filter(Boolean))];
   const { id: _y, ...resto } = x;
-  return { ...resto, nombre: receta.nombre, categoria: t(x.categoria) || 'Sub recetas', tipo: 'sub_receta', unidad: t(x.unidad) || 'kg', estado: 'activa', areas, recetaOrigen: id,
+  return { ...resto, nombre: receta.nombre, categoria: t(x.categoria) || 'Recetas', tipo: 'sub_receta', unidad: t(x.unidad) || 'kg', estado: 'activa', areas, recetaOrigen: id,
     reemplazadaPor: t(x.reemplazadaPor), critica: !!x.critica, stockSeguridad: num(x.stockSeguridad), solicitadaPor: t(x.solicitadaPor), origen: x.origen || { base: 'sistema-fen', receta: id } };
 }
 // Materia prima o insumo nuevo en mps (sin precio: el precio va a fen-gastos costos_mp). datos: { nombre, tipo, categoria, unidad, area }

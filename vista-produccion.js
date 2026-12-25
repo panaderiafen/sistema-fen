@@ -9,13 +9,13 @@
 //  Antes (v0.42.0 … v0.76.0): una sola página con tarjetas y pliegues (Desde Cocina, grupo Cocina y grupo Sistema).
 //  H = ayudas de app.js: { esc, info, icono, registrar, mensajeError, hace, dialogo }
 // ═══════════════════════════════════════════════
-import * as P from './produccion.js?v=0.144.3';
+import * as P from './produccion.js?v=0.146.0';
 import * as K from './cocina/consumo.js?v=0.17.12';
-import { conBuscador, coincide } from './buscador.js?v=0.144.3';
-import * as FBQ from './fermentacion.js?v=0.144.3';
-import * as RV from './recetas-ver-modelo.js?v=0.144.3';
-import * as MA from './mp-alta-modelo.js?v=0.144.3';
-import * as CC from './campo-categoria.js?v=0.144.3';
+import { conBuscador, coincide } from './buscador.js?v=0.146.0';
+import * as FBQ from './fermentacion.js?v=0.146.0';
+import * as RV from './recetas-ver-modelo.js?v=0.146.0';
+import * as MA from './mp-alta-modelo.js?v=0.146.0';
+import * as CC from './campo-categoria.js?v=0.146.0';
 
 const st = { fb: null, sab: null, fbMsg: '', prep: null, tot: null, copiando: false, msg: '', props: null, sols: null, abierta: null, costos: {}, cocinaMsg: '', mover: null, moverMsg: '', nRevisar: null, cfgMsg: '', merma: { periodo: 'semana', datos: null, msg: '', cargando: false }, bodega: { calc: null, msg: '', cargando: false, periodo: 'semana', agregar: '', ver: 'PROD' } };
 const $ = id => document.getElementById(id);
@@ -64,7 +64,7 @@ export async function pintar(el, sub, H) {
     el.addEventListener('click', ev => {
       if (!ev.target.closest('#prod-actualizar')) return;
       P.olvidarMemoria(); st.bodega.calc = null; st.merma.datos = null; st.fb = null; st.sab = null; st.costos = {}; st.mover = null;
-      import('./vista-prod-recetas.js?v=0.144.3').then(m => m.olvidar()).catch(() => {});
+      import('./vista-prod-recetas.js?v=0.146.0').then(m => m.olvidar()).catch(() => {});
       pintar(el, partes()[1] || '', H);
     });
   }
@@ -74,7 +74,7 @@ export async function pintar(el, sub, H) {
   const nav = el.querySelector('.pest-prod'), sel = nav && nav.querySelector('[aria-selected="true"]');
   if (nav && sel && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, sel.offsetLeft - nav.offsetLeft - 16);
   // v0.71.1: Plan de Panadería (Etapa 1); desde la v0.77.1 es una pestaña (trae Finanzas y B2B: se carga recién al abrirla)
-  if (tab === 'plan-pan') { contarRevisar(); const VPP = await import('./vista-plan-pan.js?v=0.144.3'); VPP.fijarH(H); return VPP.pintar(cont, H); }
+  if (tab === 'plan-pan') { contarRevisar(); const VPP = await import('./vista-plan-pan.js?v=0.146.0'); VPP.fijarH(H); return VPP.pintar(cont, H); }
   // Materias primas: los precios están en Finanzas; sin la base de Cocina se ven igual (sin crear ni cambiar, lo dice el aviso)
   if (tab === 'mp') { contarRevisar(); return pintarTab(cont, tab, H); }
   let cx;
@@ -88,8 +88,8 @@ export async function pintar(el, sub, H) {
 function contarRevisar() { P.pendientesCocina().then(r => { if (r) ponerChip((r.nRecetas || 0) + (r.nMps || 0)); }).catch(() => {}); }
 function pintarTab(cont, tab, H) {
   if (tab === 'revisar') { cont.innerHTML = '<section class="tarjeta" aria-labelledby="t-prod-revision" id="prod-cocina"><div class="vacio" style="border:0">Revisando lo que llegó desde Cocina…</div></section>'; return pintarCocina(cont, H, true); }
-  if (tab === 'recetas') return import('./vista-prod-recetas.js?v=0.144.3').then(m => m.pintar(cont, H, { sub: partes().slice(2).join('/') }));
-  if (tab === 'mp') return import('./vista-finanzas.js?v=0.144.3').then(m => m.pintarMaestro(cont, H, { conteo: conteoMps }));
+  if (tab === 'recetas') return import('./vista-prod-recetas.js?v=0.146.0').then(m => m.pintar(cont, H, { sub: partes().slice(2).join('/') }));
+  if (tab === 'mp') return import('./vista-finanzas.js?v=0.146.0').then(m => m.pintarMaestro(cont, H, { conteo: conteoMps }));
   if (tab === 'bodega') { cont.innerHTML = `<section class="tarjeta" aria-labelledby="t-prod-bodega"><h2 id="t-prod-bodega">Bodega</h2><div id="prod-bodega">${seccionBodega(H)}</div></section>`; return conectarBodega(H); }
   if (tab === 'merma') { cont.innerHTML = `<section class="tarjeta" aria-labelledby="t-prod-merma"><h2 id="t-prod-merma">Merma</h2><div id="prod-merma">${seccionMerma(H)}</div></section>`; return conectarMerma(cont, H); }
   if (tab === 'config') return pintarConfigTab(cont, H);
@@ -231,7 +231,29 @@ async function pintarConfigTab(cont, H) {
     <section class="tarjeta" aria-labelledby="t-prod-mover"><h2 id="t-prod-mover">Pasar recetas de Bollería a Pastelería</h2>
       <div id="prod-mover"><p class="ayuda">Rellenos, cremas y preparaciones del día ${H.info('Pasar recetas a Pastelería', 'Los rellenos, cremas y otras preparaciones del día pasan a Pastelería. Marca cuáles: se mueven en la base de Cocina con el mismo ID (la planilla ya no se escribe).\nLos productos de Bollería que las usan siguen funcionando: la sub receta queda habilitada para las dos áreas.')}</p>
       ${st.mover ? listaMover(H) : '<div class="botones" style="justify-content:flex-start"><button type="button" class="btn-sec" id="prod-mover-ver">Ver las recetas de Bollería</button></div>'}
-      ${st.moverMsg ? `<p class="ayuda" role="status">${H.esc(st.moverMsg)}</p>` : ''}</div></section>`;
+      ${st.moverMsg ? `<p class="ayuda" role="status">${H.esc(st.moverMsg)}</p>` : ''}</div></section>
+    <section class="tarjeta" aria-labelledby="t-prod-comb"><h2 id="t-prod-comb">Recetas combinables ${H.info('Recetas combinables', 'Desde la v0.145.0 cualquier receta aprobada (producto o preparación) se puede usar dentro de otra: por ejemplo, Pañuelo crema = Pañuelo para rellenar + crema. Para eso cada receta necesita su entrada como ingrediente. Las que se aprueben desde ahora la traen; las de antes se preparan aquí una vez. No cambia ninguna receta ni su costo.')}</h2>
+      <div id="prod-comb"><div class="botones" style="justify-content:flex-start"><button type="button" class="btn-sec" id="prod-comb-ver">Revisar las recetas</button></div></div></section>`;
+  // v0.145.0 · Recetas combinables: preparar (una vez) las recetas aprobadas de antes para usarlas dentro de otras
+  const comb = $('prod-comb'), bComb = $('prod-comb-ver');
+  if (comb && bComb) bComb.addEventListener('click', async () => {
+    bComb.disabled = true; bComb.textContent = 'Revisando…';
+    try {
+      const l = await P.recetasSinEntrada();
+      if (!l.length) { comb.innerHTML = '<p class="ayuda" role="status">Listo: todas las recetas aprobadas ya se pueden usar dentro de otras.</p>'; return; }
+      comb.innerHTML = `<p class="ayuda">${l.length === 1 ? '1 receta aprobada todavía no se puede' : `${l.length} recetas aprobadas todavía no se pueden`} usar dentro de otras: ${H.esc(l.map(r => r.nombre).sort((a, b) => a.localeCompare(b, 'es')).join(', '))}.</p>
+        <div class="botones" style="justify-content:flex-start"><button type="button" class="btn" id="prod-comb-ok">Prepararlas</button></div><p class="ayuda" role="status" id="prod-comb-msg"></p>`;
+      const ok = $('prod-comb-ok');
+      ok.addEventListener('click', async () => {
+        ok.disabled = true; ok.textContent = 'Preparando…';
+        try {
+          const r = await P.prepararRecetasCombinables();
+          H.registrar('Producción: recetas combinables', `${r.hechas} preparadas${r.choques.length ? ' · saltadas: ' + r.choques.join(', ') : ''}`);
+          comb.innerHTML = `<p class="ayuda" role="status">Listo: ${r.hechas === 1 ? '1 receta preparada' : `${r.hechas} recetas preparadas`}. Ya se pueden elegir como ingrediente en Cocina.${r.choques.length ? ` Se saltaron porque se llaman igual que una materia prima comprada: ${H.esc(r.choques.join(', '))} (cámbienles el nombre en Cocina).` : ''}</p>`;
+        } catch (e) { ok.disabled = false; ok.textContent = 'Prepararlas'; $('prod-comb-msg').textContent = error(e, H); }
+      });
+    } catch (e) { bComb.disabled = false; bComb.textContent = 'Revisar las recetas'; comb.insertAdjacentHTML('beforeend', `<p class="error">${H.esc(error(e, H))}</p>`); }
+  });
   st.msg = '';
   const repintar = () => pintarConfigTab(cont, H);
   cargarFB(cont, H, cfgs);
@@ -875,7 +897,7 @@ function detallePropuesta(p, H) {
     cmp('Clasificación', v.clasificacion, d.clasificacion); cmp('Peso por unidad', v.pesoUnidad || '', d.pesoUnidad || '');
     if (JSON.stringify(v.pasos || []) !== JSON.stringify(d.pasos || [])) otros.push(`Pasos: ${(v.pasos || []).length} → <b>${(d.pasos || []).length}</b> (cambiaron)`);
     if (JSON.stringify((v.insumos || []).map(i => i.id)) !== JSON.stringify((d.insumos || []).map(i => i.id))) otros.push('Insumos: cambiaron');
-  } else otros.push(`Rinde ${H.esc(String(d.porciones))} ${d.unidad === 'g' ? 'g' : 'un'} · ${d.tipo === 'sub_receta' ? 'sub receta' : 'receta'}${d.clasificacion ? ' · ' + H.esc(d.clasificacion) : ''} · ${(d.pasos || []).length} pasos`);
+  } else otros.push(`Rinde ${H.esc(String(d.porciones))} ${d.unidad === 'g' ? 'g' : 'un'} · ${d.tipo === 'sub_receta' ? 'preparación' : 'producto'}${d.clasificacion ? ' · ' + H.esc(d.clasificacion) : ''} · ${(d.pasos || []).length} pasos`);
   const pct = x => (x === null || x === undefined || !isFinite(x) ? '' : `${x > 0 ? '+' : x < 0 ? '−' : ''}${(Math.round(Math.abs(x) * 10) / 10).toLocaleString('es-CL')} %`);
   const pctCls = x => (x > 0.05 ? 'dif-mal' : x < -0.05 ? 'prop-baja' : '');
   const rinde = x => `${H.esc(String(x.porciones))} ${x.unidad === 'g' ? 'g' : 'un'}`;
@@ -935,7 +957,7 @@ function listaMover(H) {
   const sug = l.filter(r => r.sugerida).length;
   return `<p class="ayuda">${sug ? `Marcadas las ${sug} que parecen de Pastelería (rellenos, cremas, glaseados…). Revisa y cambia lo que haga falta.` : 'Marca las que pasan a Pastelería.'}</p>
     <div class="lista-simple">${l.map(r => `<label class="fila-caja" style="cursor:pointer"><input type="checkbox" data-mover="${H.esc(r.id)}" ${r.sugerida ? 'checked' : ''} style="width:22px;height:22px">
-      <div class="txt"><b>${H.esc(r.nombre)}</b><span>${r.tipo === 'sub_receta' ? 'Sub receta' : 'Receta'}${r.clasificacion ? ' · ' + H.esc(r.clasificacion) : ''} · ${H.esc(r.estado || '')}</span></div></label>`).join('')}</div>
+      <div class="txt"><b>${H.esc(r.nombre)}</b><span>${r.tipo === 'sub_receta' ? 'Preparación' : 'Producto'}${r.clasificacion ? ' · ' + H.esc(r.clasificacion) : ''} · ${H.esc(r.estado || '')}</span></div></label>`).join('')}</div>
     <div class="botones" style="justify-content:flex-start;margin-top:10px"><button type="button" class="btn" id="prod-mover-ok">Pasar las marcadas a Pastelería</button></div>`;
 }
 
